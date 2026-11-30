@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ _("A secret for you") }}{% endblock %}
+{% block topbar %}
+<header class="topbar">
+  <span class="brand">
+    <img class="brand-mark" src="/static/img/secrets-mark.svg" alt=""><span class="app">Secrets</span>
+  </span>
+  <nav class="topnav" aria-label="{{ _('Language') }}">
+    {# Switching language must keep the #key, so it's done in the page script (data-lang). #}
+    <span class="lang">
+      {% if lang == "en" %}<b>EN</b> · <a href="#" data-lang="de" lang="de">DE</a>{% else %}<a href="#" data-lang="en" lang="en">EN</a> · <b>DE</b>{% endif %}
+    </span>
+  </nav>
+</header>
+{% endblock %}
+{% block content %}
+{% include "_icons.html" %}
+{# Opening this page reveals nothing (link scanners only see this shell). The secret is fetched
+   and decrypted by the page script only after the visitor clicks "Reveal". #}
+<section class="card recv" id="state-loading" aria-busy="true">
+  <img class="mark" src="/static/img/secrets-mark.svg" alt="">
+  <p class="muted">{{ _("Checking the link…") }}</p>
+  <noscript><div class="notice warn">{{ _("This page needs JavaScript: the secret is decrypted in your browser, so that our server never sees it.") }}</div></noscript>
+</section>
+
+<section class="card recv" id="state-ready" hidden>
+  <img class="mark" src="/static/img/secrets-mark.svg" alt="">
+  <h1 class="big-title">{{ _("Someone shared a secret with you") }}</h1>
+  <span class="sender" id="sender" hidden><span class="avatar" id="sender-initials" aria-hidden="true"></span> <span id="sender-text"></span></span>
+  <div class="meta">
+    <span id="views-left"></span>
+    <span>{{ _("Expires") }} <b id="expires"></b></span>
+  </div>
+  <p class="muted">{{ _("When you reveal the secret it is shown to you once and then deleted from our server. Make sure nobody is looking at your screen and have a safe place ready, such as a password manager.") }}</p>
+  <form id="reveal-form" class="stack form-narrow" novalidate>
+    <label class="field" id="pass-field" hidden>{{ _("Passphrase") }} <span class="hint">{{ _("The sender gave it to you separately.") }}</span>
+      <input type="password" name="passphrase" autocomplete="off">
+    </label>
+    <div class="notice error" id="reveal-error" role="alert" hidden></div>
+    <button class="btn big" type="submit"><svg aria-hidden="true"><use href="#i-eye"/></svg> {{ _("Reveal secret") }}</button>
+  </form>
+  <p class="xsmall muted">{{ _("This page will never ask for your Charité or BIH login.") }} {{ _("Didn't expect this message?") }} <a href="mailto:{{ settings.contact_email }}">{{ _("Tell IDEA") }}</a>.</p>
+</section>
+
+<section class="card recv" id="state-revealed" hidden tabindex="-1">
+  <h1 class="big-title">{{ _("Here is your secret") }}</h1>
+  <div class="msg" id="message" hidden><span class="eyebrow" id="message-from"></span><br><span id="message-text"></span></div>
+  <div class="output">
+    <div class="value mono" id="secret"></div>
+    <button class="eye" id="btn-mask" type="button" aria-pressed="false" aria-label="{{ _('Hide or show the secret') }}"><svg width="20" height="20" aria-hidden="true"><use href="#i-eye"/></svg></button>
+  </div>
+  <div class="actions">
+    <button class="btn" type="button" id="btn-copy"><svg aria-hidden="true"><use href="#i-copy"/></svg> {{ _("Copy") }}</button>
+    <button class="btn secondary" type="button" id="btn-spell" aria-expanded="false"><svg aria-hidden="true"><use href="#i-phone"/></svg> {{ _("Spell out") }}</button>
+  </div>
+  <div class="spell" id="spell" hidden></div>
+  <div class="notice info" id="after-note"><svg aria-hidden="true"><use href="#i-info"/></svg><div id="after-text"></div></div>
+</section>
+
+<section class="card recv" id="state-gone" hidden>
+  <img class="mark" src="/static/img/secrets-mark.svg" alt="">
+  <h1 class="big-title" id="gone-title">{{ _("This secret is no longer available") }}</h1>
+  <p id="gone-text"></p>
+  <p class="small muted" id="gone-hint">{{ _("If you haven't opened it yourself, someone else may have. Tell the sender right away so they can change the secret.") }}</p>
+</section>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/reveal-page.js?v={{ version }}"></script>{% endblock %}

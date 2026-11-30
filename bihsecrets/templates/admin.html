@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Administration") }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ _("Administration") }}</h1><p class="muted">{{ _("For IDEA. Admins see usage and metadata; nobody can see a secret.") }}</p></div>
+  <a class="btn secondary" href="/admin/audit.csv">{{ _("Export audit log (CSV)") }}</a></div>
+{% if notice %}<div class="notice {{ notice[0] }}" role="status">{{ notice[1] }}</div>{% endif %}
+
+<div class="grid-4">
+  <div class="card stat"><span class="eyebrow">{{ _("Accounts") }}</span><span class="num">{{ stats.users }}</span><span class="small muted">{{ _("{a} active · {d} disabled", a=stats.confirmed, d=stats.disabled) }}</span></div>
+  <div class="card stat"><span class="eyebrow">{{ _("Active links") }}</span><span class="num">{{ stats.active }}</span><span class="small muted">{{ _("{n} without account", n=stats.active_anon) }}</span></div>
+  <div class="card stat"><span class="eyebrow">{{ _("Last 7 days") }}</span><span class="num">{{ stats.created_7d }}</span><span class="small muted">{{ _("links created · {o} opened · {m} mailed", o=stats.opened_7d, m=stats.mails_7d) }}</span></div>
+  <div class="card stat"><span class="eyebrow">{{ _("Wrong passphrases · 7 days") }}</span><span class="num">{{ stats.failed_7d }}</span><span class="small muted">{{ _("incl. destroyed links") }}</span></div>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>{{ _("Abuse handling") }}</h2>
+    <p class="small muted">{{ _("Someone reported a link? Paste it or its id. The link is disabled at once, its secret deleted, and its creator (if it was created with an account) is shown.") }}</p>
+    <form method="post" action="/admin/disable-link" class="row" data-confirm="{{ _('Disable this link now?') }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label class="visually-hidden" for="abuse-link">{{ _("Link or id") }}</label>
+      <input id="abuse-link" type="text" name="link" placeholder="https://secrets.bihealth.org/s/…" class="grow-input" required>
+      <button class="btn danger" type="submit">{{ _("Disable") }}</button>
+    </form>
+  </section>
+  <section class="card">
+    <h2>{{ _("Settings") }}</h2>
+    <dl class="kv small">
+      <dt>{{ _("Registration domains") }}</dt><dd>{{ settings.domains|join(", ") }}</dd>
+      <dt>{{ _("Links without account") }}</dt><dd>{{ _("Charité/BIH networks · 1 view · max. {n} days", n=settings.anon_max_hours // 24) }}</dd>
+      <dt>{{ _("Links with account") }}</dt><dd>{{ _("max. {d} days · max. {v} views · max. {r} recipients", d=settings.user_max_hours // 24, v=settings.user_max_views, r=settings.max_recipients) }}</dd>
+      <dt>{{ _("Metadata kept") }}</dt><dd>{{ _("{n} days", n=settings.metadata_retention_days) }}</dd>
+      <dt>{{ _("Mail") }}</dt><dd>{{ settings.mail_from_address }} · {{ _("on") if settings.mail_enabled else _("off") }}</dd>
+    </dl>
+    <p class="xsmall muted">{{ _("Changed in the server configuration (.env).") }}</p>
+  </section>
+</div>
+
+<section class="stack">
+  <div class="row between">
+    <h2>{{ _("Accounts") }}</h2>
+    <form method="get" action="/admin" class="row tight" role="search">
+      <label class="visually-hidden" for="aq">{{ _("Find account") }}</label>
+      <input id="aq" type="text" name="q" value="{{ q }}" placeholder="{{ _('Find account…') }}" class="search">
+    </form>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>{{ _("Account") }}</th><th>{{ _("Registered") }}</th><th>{{ _("Last sign-in") }}</th><th>{{ _("Links") }}</th><th>{{ _("Status") }}</th><th><span class="visually-hidden">{{ _("Actions") }}</span></th></tr></thead>
+      <tbody>
+      {% for a in accounts %}
+        <tr>
+          <td><b>{{ a.name }}</b>{% if a.is_admin %} <span class="pill partial">{{ _("Admin") }}</span>{% endif %}<span class="sub">{{ a.email }}</span></td>
+          <td>{{ a.created_at|localtime("date") }}</td>
+          <td>{{ a.last_login_at|localtime if a.last_login_at else "—" }}</td>
+          <td>{{ a.shares }}</td>
+          <td>{% if a.disabled_at %}<span class="pill revoked" title="{{ a.disabled_reason }}">{{ _("Disabled") }}</span>
+              {% elif not a.verified_at %}<span class="pill expired">{{ _("Not confirmed") }}</span>
+              {% else %}<span class="pill viewed">{{ _("Active") }}</span>{% if a.totp_enabled %} <span class="pill mail">2FA</span>{% endif %}{% endif %}</td>
+          <td>
+            <form method="post" action="/admin/users/{{ a.id }}" class="row tight">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <label class="visually-hidden" for="act-{{ a.id }}">{{ _("Action for {e}", e=a.email) }}</label>
+              <select id="act-{{ a.id }}" name="action" class="select-sm">
+                {% if a.disabled_at %}<option value="enable">{{ _("Enable") }}</option>{% else %}<option value="disable">{{ _("Disable") }}</option>{% endif %}
+                {% if a.is_admin %}<option value="revoke_admin">{{ _("Remove admin role") }}</option>{% else %}<option value="make_admin">{{ _("Make admin") }}</option>{% endif %}
+                {% if not a.verified_at %}<option value="confirm">{{ _("Confirm address manually") }}</option><option value="resend">{{ _("Resend confirmation") }}</option>{% endif %}
+              </select>
+              <button class="btn sm secondary" type="submit">{{ _("Apply") }}</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/confirm.js?v={{ version }}"></script>{% endblock %}

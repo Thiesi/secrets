@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ share.label or _("Link details") }}{% endblock %}
+{% block content %}
+<a href="/links" class="small">← {{ _("My links") }}</a>
+<div class="page-head">
+  <div>
+    <h1>{{ share.label or _("without label") }}</h1>
+    <p class="muted">{{ kind }}{% if share.has_passphrase %} · {{ _("passphrase set") }}{% endif %}
+      {% if links|length > 1 %} · {{ _("personal links for {n} recipients", n=links|length) if share.mode == "personal" else _("shared link") }}{% endif %}
+      · <span class="pill {{ status_css }}">{{ status }}</span></p>
+  </div>
+  {% if not share.closed_at %}
+  <div class="row">
+    {% if can_extend %}
+    <form method="post" action="/links/{{ share.id }}/extend" class="row tight">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label class="visually-hidden" for="extend-hours">{{ _("Extend by") }}</label>
+      <select id="extend-hours" name="hours" class="select-sm">
+        <option value="24">+ {{ _("1 day") }}</option><option value="72">+ {{ _("3 days") }}</option><option value="168">+ {{ _("7 days") }}</option>
+      </select>
+      <button class="btn secondary" type="submit">{{ _("Extend validity") }}</button>
+    </form>
+    {% endif %}
+    <form method="post" action="/links/{{ share.id }}/revoke" data-confirm="{{ _('Revoke all links of this share? The secret will be deleted and the links stop working.') }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="btn danger" type="submit">{{ _("Revoke all links") if links|length > 1 else _("Revoke link") }}</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<div class="grid-2 detail-grid">
+  <section class="card">
+    <h2>{{ _("Links") }}</h2>
+    <div class="table-wrap borderless">
+      <table>
+        <thead><tr><th>{{ _("Recipient") }}</th><th>{{ _("Views") }}</th><th>{{ _("Status") }}</th><th><span class="visually-hidden">{{ _("Actions") }}</span></th></tr></thead>
+        <tbody>
+        {% for lk in links %}
+          <tr>
+            <td>{{ lk.recipient or _("link copied") }}{% if lk.mailed_at %}<span class="sub">{{ _("sent by e-mail") }}</span>{% endif %}</td>
+            <td>{{ lk.views }} / {{ lk.max_views }}</td>
+            <td>{% if lk.state == "active" %}<span class="pill {{ 'partial' if lk.views else 'active' }}">{{ _("Waiting") if not lk.views else _("Opened") ~ " " ~ (lk.last_view_at|localtime("short")) }}</span>
+                {% elif lk.state == "consumed" %}<span class="pill viewed">{{ _("Opened") }} {{ lk.last_view_at|localtime("short") }}</span>
+                {% elif lk.state == "revoked" %}<span class="pill revoked">{{ _("Revoked") }} {{ lk.ended_at|localtime("short") }}</span>
+                {% elif lk.state == "destroyed" %}<span class="pill revoked">{{ _("Destroyed") }}</span>
+                {% else %}<span class="pill expired">{{ _("Expired") }}</span>{% endif %}</td>
+            <td>{% if lk.state == "active" and links|length > 1 %}
+              <form method="post" action="/links/{{ share.id }}/revoke" data-confirm="{{ _('Revoke the link for {r}?', r=lk.recipient or '') }}">
+                <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="link_id" value="{{ lk.id }}">
+                <button class="btn sm danger" type="submit">{{ _("Revoke") }}</button>
+              </form>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="xsmall muted">{{ _("The links themselves can't be shown again: their keys never reached our server. To send a secret again, revoke the link and share it anew.") }}</p>
+  </section>
+
+  <section class="card">
+    <h2>{{ _("Activity") }}</h2>
+    <ul class="timeline">
+      {% for ev in timeline %}
+      <li><span class="dot{% if ev.type == 'opened' %} fill{% elif ev.type in ('revoked', 'destroyed', 'failed') %} red{% endif %}" aria-hidden="true"></span>
+        <div><b>{{ ev.text }}{% if ev.who %} · {{ ev.who }}{% endif %}</b>
+          <span class="sub small muted">{{ ev.at|localtime }}{% for m in ev.meta %} · {{ m }}{% endfor %}</span></div></li>
+      {% endfor %}
+    </ul>
+    <dl class="kv">
+      <dt>{{ _("Created") }}</dt><dd>{{ share.created_at|localtime }}</dd>
+      <dt>{{ _("Expires") }}</dt><dd>{{ share.expires_at|localtime }}</dd>
+      <dt>{{ _("Notifications") }}</dt><dd>{% if share.notify_open %}{{ _("on open") }}{% endif %}{% if share.notify_open and share.notify_expire %}, {% endif %}{% if share.notify_expire %}{{ _("on expiry") }}{% endif %}{% if not share.notify_open and not share.notify_expire %}{{ _("off") }}{% endif %}</dd>
+    </dl>
+    <p class="xsmall muted">{{ _("We record the time, whether it was from the Charité/BIH network, and the browser type, never IP addresses. Kept for {n} days after the link ends.", n=settings.metadata_retention_days) }}</p>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/confirm.js?v={{ version }}"></script>{% endblock %}

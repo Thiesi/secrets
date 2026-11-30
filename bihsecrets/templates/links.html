@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ _("My links") }}{% endblock %}
+{% block content %}
+{% include "_icons.html" %}
+<div class="page-head">
+  <div><h1>{{ _("My links") }}</h1><p class="muted">{{ _("Status of everything you have shared. Secrets themselves are never visible here, not even to you.") }}</p></div>
+  <a class="btn" href="/"><svg aria-hidden="true"><use href="#i-link"/></svg> {{ _("New link") }}</a>
+</div>
+
+<div class="grid-4">
+  <div class="card stat"><span class="eyebrow">{{ _("Active") }}</span><span class="num">{{ stats.active }}</span><span class="small muted">{{ _("waiting to be opened") }}</span></div>
+  <div class="card stat"><span class="eyebrow">{{ _("Opened · 30 days") }}</span><span class="num">{{ stats.opened_30 }}</span><span class="small muted">{{ _("views") }}</span></div>
+  <div class="card stat"><span class="eyebrow">{{ _("Expiring < 24 h") }}</span><span class="num">{{ stats.soon }}</span><span class="small muted">{{ _("still active") }}</span></div>
+  <div class="card stat"><span class="eyebrow">{{ _("Expired unopened") }}</span><span class="num">{{ stats.expired_unopened }}</span><span class="small muted">{{ _("last 30 days") }}</span></div>
+</div>
+
+<div class="row between">
+  <nav class="tabs" aria-label="{{ _('Filter') }}">
+    {% for key, label in [("active", _("Active")), ("ended", _("Ended")), ("all", _("All"))] %}
+    <a href="/links?tab={{ key }}{% if q %}&q={{ q|urlencode }}{% endif %}" class="tab{% if tab == key %} on{% endif %}"{% if tab == key %} aria-current="page"{% endif %}>{{ label }} <span class="c">{{ counts[key] }}</span></a>
+    {% endfor %}
+  </nav>
+  <form method="get" action="/links" class="row tight" role="search">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    <label class="visually-hidden" for="q">{{ _("Search label or recipient") }}</label>
+    <input type="text" id="q" name="q" value="{{ q }}" placeholder="{{ _('Search…') }}" class="search">
+  </form>
+</div>
+
+{% if rows %}
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>{{ _("Label") }}</th><th>{{ _("Recipient") }}</th><th>{{ _("Views") }}</th><th>{{ _("Expires") }}</th><th>{{ _("Status") }}</th><th><span class="visually-hidden">{{ _("Actions") }}</span></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><a href="/links/{{ r.share.id }}"><b>{{ r.share.label or _("without label") }}</b></a><span class="sub">{{ r.kind }}{% if r.share.has_passphrase %} · {{ _("passphrase") }}{% endif %} · {{ _("created") }} {{ r.share.created_at|localtime("date") }}</span></td>
+        <td>{% if r.recipients %}{% if r.recipients|length == 1 %}{{ r.recipients[0] }}{% else %}{{ _("{n} recipients", n=r.recipients|length) }}{% endif %}
+            {% if r.share.mode == "personal" and r.count > 1 %}<span class="sub">{{ _("personal links") }}</span>{% endif %}
+            {% else %}<span class="muted">{{ _("link copied") }}</span>{% endif %}</td>
+        <td><div class="views"><div class="track"><i class="w{{ ((r.views / r.max_views) * 10)|round|int * 10 }}"></i></div>{{ r.views }} / {{ r.max_views }}</div></td>
+        <td>{% if r.expires_rel %}{% if r.soon %}<span class="pill soon">{{ r.expires_rel }}</span>{% else %}{{ r.expires_rel }}{% endif %}<span class="sub">{{ r.share.expires_at|localtime }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td><span class="pill {{ r.status_css }}">{{ r.status }}</span></td>
+        <td>{% if not r.share.closed_at %}
+          <form method="post" action="/links/{{ r.share.id }}/revoke" data-confirm="{{ _('Revoke this link? The secret will be deleted and the link stops working.') }}">
+            <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn sm danger" type="submit">{{ _("Revoke") }}</button>
+          </form>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card flat"><p class="muted">{% if q %}{{ _("Nothing matches your search.") }}{% elif tab == "active" %}{{ _("No active links. Create one on the start page.") }}{% else %}{{ _("Nothing here yet.") }}{% endif %}</p></div>
+{% endif %}
+<p class="small muted">{{ _("Records of ended links (no secrets, only metadata) are deleted automatically {n} days after they end.", n=settings.metadata_retention_days) }}</p>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/confirm.js?v={{ version }}"></script>{% endblock %}

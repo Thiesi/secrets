@@ -1,0 +1,11 @@
+{% macro field(name, label, type="text", value="", error=None, hint=None, autocomplete=None, required=True, extra="") -%}
+<label class="field">{{ label }}{% if hint %} <span class="hint" id="{{ name }}-hint">{{ hint }}</span>{% endif %}
+  <input type="{{ type }}" name="{{ name }}" value="{{ value }}"{% if autocomplete %} autocomplete="{{ autocomplete }}"{% endif %}{% if required %} required{% endif %}
+    {%- if error %} aria-invalid="true" aria-describedby="{{ name }}-error"{% elif hint %} aria-describedby="{{ name }}-hint"{% endif %} {{ extra|safe }}>
+  {% if error %}<span class="field-error" id="{{ name }}-error">{{ error }}</span>{% endif %}
+</label>
+{%- endmacro %}
+{% macro form_error(errors) -%}
+{% if errors and errors.form %}<div class="notice error" role="alert">{{ errors.form }}</div>{% endif %}
+{%- endmacro %}
+{% macro csrf_field() -%}<input type="hidden" name="csrf" value="{{ csrf }}">{%- endmacro %}

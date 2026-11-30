@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}How it works &amp; security{% endblock %}
+{% block content %}
+<article class="prose">
+  <h1>How it works &amp; security</h1>
+  <p class="muted">BIH Secrets is a service of IDEA for creating passwords and keys and handing them over safely, exactly once.</p>
+
+  <h2>Generating</h2>
+  <p>All generators run in your browser and use its cryptographic random number generator (<code>crypto.getRandomValues</code>). Nothing you generate is sent to our server unless you create a one-time link.</p>
+
+  <h2>One-time links</h2>
+  <ul>
+    <li>Your browser encrypts the secret with a new random key (AES-256-GCM).</li>
+    <li>The key becomes part of the link, after the <code>#</code> sign. Browsers never send that part to a server, so our server only ever receives the encrypted secret.</li>
+    <li>Opening the link shows a page with a “Reveal” button. Only clicking it fetches and decrypts the secret. Mail scanners and chat previews, which open links automatically, therefore can't use up a link.</li>
+    <li>After the last allowed view, after the expiry date, or when the sender revokes the link, the encrypted secret is deleted from the server for good.</li>
+    <li>With an extra passphrase, the key is additionally derived from the passphrase. A wrong passphrase doesn't use up a view; after {{ settings.max_passphrase_failures }} wrong attempts the secret is deleted.</li>
+  </ul>
+
+  <h2>Sending by e-mail</h2>
+  <p>Signed-in users can have the app send the link. For that, the browser hands the complete link to the server once; it is used to send the e-mail and is not stored or logged. The e-mail contains only the link, never the secret. If you want to be sure that nobody but the recipient can open it, add a passphrase and tell it to the recipient by phone.</p>
+
+  <h2>What we store</h2>
+  <ul>
+    <li><b>Encrypted secrets</b>, until they are opened, expire or are revoked. We can't decrypt them.</li>
+    <li><b>Accounts:</b> name, work e-mail address, password hash (Argon2id), optional two-factor seed.</li>
+    <li><b>Activity of a link</b>, visible to its creator: when it was created, mailed and opened, whether from the Charité/BIH network or outside, and the browser type. <b>No IP addresses.</b> This record is deleted {{ settings.metadata_retention_days }} days after the link has ended.</li>
+    <li>The web server logs requests (including IP addresses) for 14 days for operations and security. These logs never contain secrets or keys.</li>
+  </ul>
+  <p>More in the <a href="{{ settings.privacy_url }}">BIH privacy notice</a>.</p>
+
+  <h2>Who can use it</h2>
+  <ul>
+    <li>Generating and copying: everyone.</li>
+    <li>One-time links without an account: from the Charité/BIH network and VPN; one view, at most {{ settings.anon_max_hours // 24 }} days.</li>
+    <li>Accounts: staff with an address at bih-charite.de, charite.de, cfm-charite.de or dhzc-charite.de. The account works only after the address is confirmed, and it's re-confirmed once a year.</li>
+  </ul>
+
+  <h2>Tips</h2>
+  <ul>
+    <li>Store a received secret in a password manager right away, and change initial passwords at first sign-in.</li>
+    <li>If a link says it was already opened and that wasn't you, tell the sender at once.</li>
+    <li>BIH Secrets never asks for your Charité or BIH password.</li>
+  </ul>
+
+  <h2>Credits</h2>
+  <p>Passphrases use the <a href="https://www.eff.org/dice">EFF large word list</a> (CC BY 3.0 US).</p>
+  <p>Questions or a suspicious message? <a href="mailto:{{ settings.contact_email }}">{{ settings.contact_email }}</a></p>
+</article>
+{% endblock %}

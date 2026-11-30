@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "_icons.html" %}
+<div class="page-head">
+  <div>
+    <h1>{{ _("Generate a strong secret. Share it once.") }}</h1>
+    <p class="muted">{{ _("Everything is generated and encrypted in your browser. Our server only ever stores the encrypted version, and only until it is read.") }}</p>
+  </div>
+</div>
+
+<div class="split">
+  {# Phones: one dropdown instead of the long list of types. #}
+  <label class="field gen-select">{{ _("Type") }}
+    <select id="gen-select">
+      {% for group, items in generator_groups %}
+      <optgroup label="{{ group }}">
+        {% for key, label, tag in items %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+      </optgroup>
+      {% endfor %}
+    </select>
+  </label>
+  <nav class="gen-nav" aria-label="{{ _('Secret types') }}" id="gen-nav">
+    {% for group, items in generator_groups %}
+    <div class="group" role="group" aria-label="{{ group }}">
+      <span class="eyebrow" aria-hidden="true">{{ group }}</span>
+      {% for key, label, tag in items %}
+      <button type="button" data-gen="{{ key }}" aria-pressed="false">{{ label }}{% if tag %} <span class="tag">{{ tag }}</span>{% endif %}</button>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </nav>
+
+  <section class="card" aria-labelledby="gen-title">
+    <div class="row between">
+      <div class="stack tight">
+        <h2 id="gen-title">{{ _("Password") }}</h2>
+        <p class="muted small" id="gen-desc"></p>
+      </div>
+      {% if user %}
+      <label class="field inline">
+        <span class="small muted normal">{{ _("Preset") }}</span>
+        <select id="preset" class="select-sm">
+          <option value="">{{ _("none") }}</option>
+          <option value="initial">{{ _("New staff: initial password") }}</option>
+          <option value="team">{{ _("Shared team account") }}</option>
+          <option value="service">{{ _("Service account / API") }}</option>
+        </select>
+      </label>
+      {% endif %}
+    </div>
+
+    <div class="output" id="out-wrap">
+      <div class="value mono" id="out" aria-live="polite" aria-label="{{ _('Generated secret') }}"></div>
+      <button class="eye" id="btn-mask" type="button" aria-pressed="false" aria-label="{{ _('Hide or show the secret') }}"><svg width="20" height="20" aria-hidden="true"><use href="#i-eye"/></svg></button>
+    </div>
+    <div id="own-wrap" hidden class="stack tight">
+      <label for="own-text" class="visually-hidden">{{ _("Your secret") }}</label>
+      <textarea id="own-text" maxlength="10240" placeholder="{{ _('Paste or type the secret, configuration snippet or note you want to share once…') }}"></textarea>
+      <span class="counter" id="own-counter">0 / 10 240</span>
+    </div>
+
+    <div class="strength" id="strength">
+      <div class="bars" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <span><b id="strength-label"></b> · <span id="entropy"></span></span>
+    </div>
+
+    <div class="actions">
+      <button class="btn" id="btn-copy" type="button"><svg aria-hidden="true"><use href="#i-copy"/></svg> {{ _("Copy") }}</button>
+      <button class="btn secondary" id="btn-regen" type="button"><svg aria-hidden="true"><use href="#i-refresh"/></svg> {{ _("New") }}</button>
+      <button class="btn secondary" id="btn-spell" type="button" aria-expanded="false" aria-controls="spell"><svg aria-hidden="true"><use href="#i-phone"/></svg> {{ _("Spell out") }}</button>
+      <button class="btn secondary" id="btn-link" type="button"><svg aria-hidden="true"><use href="#i-link"/></svg> {{ _("Create one-time link") }}</button>
+    </div>
+    <div class="spell" id="spell" hidden></div>
+
+    <div class="opts" id="opts"></div>
+
+    <details id="bulk-wrap">
+      <summary class="small summary">{{ _("Generate several at once") }}</summary>
+      <div class="stack mt">
+        <div class="row">
+          <div class="seg" id="bulk-count" role="group" aria-label="{{ _('How many') }}">
+            <button type="button" data-n="5">5</button><button type="button" data-n="10" class="on">10</button><button type="button" data-n="25">25</button><button type="button" data-n="50">50</button>
+          </div>
+          <button class="btn sm secondary" type="button" id="bulk-copy"><svg aria-hidden="true"><use href="#i-copy"/></svg> {{ _("Copy all") }}</button>
+          <button class="btn sm secondary" type="button" id="bulk-csv">{{ _("Download CSV") }}</button>
+        </div>
+        <ul class="bulk" id="bulk"></ul>
+      </div>
+    </details>
+
+    {% if user %}
+    {# ── Signed in ── #}
+    <form class="link-panel" id="share-form" data-mode="user" novalidate>
+      <div class="row between">
+        <h3>{{ _("Share as a one-time link") }}</h3>
+        <span class="small muted" id="preset-note"></span>
+      </div>
+      <div class="opts">
+        <label class="field wide">{{ _("Label") }} <span class="hint">{{ _("Only you see it. Never put the secret here.") }}</span>
+          <input type="text" name="label" maxlength="200" placeholder="{{ _('e.g. Initial password – J. Doe') }}">
+        </label>
+        <label class="field">{{ _("Expires after") }}
+          <select name="hours">
+            <option value="1">{{ _("1 hour") }}</option><option value="24">{{ _("1 day") }}</option>
+            <option value="72" selected>{{ _("3 days") }}</option><option value="168">{{ _("7 days") }}</option>
+            <option value="336">{{ _("14 days") }}</option><option value="720">{{ _("30 days") }}</option>
+          </select>
+        </label>
+        <label class="field">{{ _("Can be opened") }}
+          <span class="row tight"><input type="number" name="views" min="1" max="{{ settings.user_max_views }}" value="1" class="input-num"> <span class="small muted normal">{{ _("times (max. {n})", n=settings.user_max_views) }}</span></span>
+        </label>
+        <label class="field">{{ _("Extra passphrase") }} <span class="hint">{{ _("Optional second factor, given by phone.") }}</span>
+          <input type="text" name="passphrase" autocomplete="off" placeholder="{{ _('none') }}">
+        </label>
+      </div>
+      <label class="field">{{ _("Message to the recipient") }} <span class="hint">{{ _("Encrypted together with the secret; shown only after the reveal.") }}</span>
+        <input type="text" name="message" maxlength="1000">
+      </label>
+
+      <fieldset class="card tinted gap-sm">
+        <legend class="visually-hidden">{{ _("Send by e-mail") }}</legend>
+        <div class="row between">
+          <h3 class="row tight"><svg width="20" height="20" aria-hidden="true"><use href="#i-mail"/></svg> {{ _("Send by e-mail") }}</h3>
+          {% if settings.mail_enabled or settings.dev_mode %}<span class="pill viewed"><svg width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg> {{ _("your address is verified") }}</span>{% endif %}
+        </div>
+        <label class="field">{{ _("Recipients") }} <span class="hint">{{ _("One or more addresses, separated by commas or line breaks. Leave empty to only create the link.") }}</span>
+          <textarea name="recipients" rows="2" class="textarea-short"></textarea>
+        </label>
+        <div class="checks" role="radiogroup" aria-label="{{ _('Links for several recipients') }}">
+          <label><input type="radio" name="mode" value="personal" checked> {{ _("One personal link per recipient") }}</label>
+          <label><input type="radio" name="mode" value="shared"> {{ _("One shared link (counts views across everyone)") }}</label>
+        </div>
+        <div class="checks">
+          <label><input type="checkbox" name="notify_open" checked> {{ _("Notify me when it is opened") }}</label>
+          <label><input type="checkbox" name="notify_expire" checked> {{ _("Notify me if it expires unopened") }}</label>
+          <label><input type="checkbox" name="copy_to_me"> {{ _("Send me a copy of the e-mail") }}</label>
+        </div>
+        <p class="xsmall muted">{{ _("The e-mail names you as the sender and contains only the link, never the secret. To mail it, your browser passes the link to the server once; it is used to send the mail and not stored.") }}</p>
+        {% if not (settings.mail_enabled or settings.dev_mode) %}<div class="notice warn">{{ _("Sending e-mail is switched off at the moment. Create the link and copy it instead.") }}</div>{% endif %}
+      </fieldset>
+
+      <div class="row">
+        <button class="btn big" type="submit" name="action" value="send"{% if not (settings.mail_enabled or settings.dev_mode) %} disabled{% endif %}><svg aria-hidden="true"><use href="#i-mail"/></svg> {{ _("Create & send") }}</button>
+        <button class="btn secondary big" type="submit" name="action" value="link"><svg aria-hidden="true"><use href="#i-link"/></svg> {{ _("Create link only") }}</button>
+      </div>
+      <div class="notice error" id="share-error" role="alert" hidden></div>
+    </form>
+    {% else %}
+    {# ── Anonymous ── #}
+    <form class="link-panel" id="share-form" data-mode="anon" novalidate>
+      <div class="row between">
+        <h3>{{ _("One-time link") }}</h3>
+        <span class="small muted">{{ _("The key stays in the link after the #; we never see it.") }}</span>
+      </div>
+      <div class="opts">
+        <div class="field span2">{{ _("Expires after") }}
+          <div class="seg" role="radiogroup" aria-label="{{ _('Expires after') }}" id="anon-hours">
+            <button type="button" data-hours="1" role="radio" aria-checked="false">{{ _("1 hour") }}</button><button type="button" data-hours="24" class="on" role="radio" aria-checked="true">{{ _("1 day") }}</button><button type="button" data-hours="72" role="radio" aria-checked="false">{{ _("3 days") }}</button><button type="button" data-hours="168" role="radio" aria-checked="false">{{ _("7 days") }}</button>
+          </div>
+        </div>
+        <div class="field">{{ _("Can be opened") }}
+          <div class="seg"><button type="button" class="on" aria-disabled="true">{{ _("once") }}</button></div>
+        </div>
+        <label class="field">{{ _("Extra passphrase") }} <span class="hint">{{ _("Optional. Tell the recipient on another channel, e.g. by phone.") }}</span>
+          <input type="text" name="passphrase" autocomplete="off" placeholder="{{ _('none') }}">
+        </label>
+      </div>
+      <div class="row" id="anon-allowed" hidden>
+        <button class="btn" type="submit"><svg aria-hidden="true"><use href="#i-link"/></svg> {{ _("Create link") }}</button>
+        <span class="small muted">{{ _("Without an account: one view, at most 7 days.") }}</span>
+      </div>
+      <div class="notice info" id="anon-denied" hidden><svg aria-hidden="true"><use href="#i-info"/></svg>
+        <div>{{ _("Creating links without an account works only from the Charité/BIH network and VPN. Sign in to create links from anywhere. Generating and copying works everywhere.") }}</div></div>
+      <div class="notice error" id="share-error" role="alert" hidden></div>
+      <div class="lockrow">
+        <svg aria-hidden="true"><use href="#i-lock"/></svg>
+        <div>
+          <b>{{ _("More with an account") }}</b> ({{ _("BIH, Charité, CFM and DHZC addresses") }}):
+          <ul>
+            <li>{{ _("send the link by e-mail") }}</li><li>{{ _("allow several views") }}</li><li>{{ _("validity up to 30 days") }}</li>
+            <li>{{ _("see when it was opened") }}</li><li>{{ _("revoke it at any time") }}</li><li>{{ _("get notified") }}</li>
+          </ul>
+          <a href="/register">{{ _("Create an account") }}</a> · <a href="/login">{{ _("Sign in") }}</a>
+        </div>
+      </div>
+    </form>
+    {% endif %}
+
+    {# ── Result: the link exists only here, in this browser ── #}
+    <section class="link-panel" id="result" hidden tabindex="-1" aria-labelledby="result-title">
+      <div class="notice ok" role="status"><svg aria-hidden="true"><use href="#i-check"/></svg><div id="result-summary"></div></div>
+      <h3 id="result-title">{{ _("Your one-time link") }}</h3>
+      <div id="result-links" class="stack tight"></div>
+      <div class="notice warn"><svg aria-hidden="true"><use href="#i-warn"/></svg><div><b>{{ _("Copy it now if you need it.") }}</b> {{ _("This is the only time the full link is shown: the part after # is the decryption key and never reaches our server. If you lose it, revoke the link and create a new one.") }}</div></div>
+      <div class="actions">
+        {% if user %}<a class="btn secondary" id="result-status" href="/links">{{ _("View status") }}</a>{% endif %}
+        <button class="btn ghost" type="button" id="result-again">{{ _("Share another secret") }}</button>
+      </div>
+      <p class="small muted" id="result-pass-tip" hidden>{{ _("Send the passphrase over a different channel than the link, for example by phone.") }}</p>
+    </section>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/generate-page.js?v={{ version }}"></script>{% endblock %}

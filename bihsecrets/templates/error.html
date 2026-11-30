@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Error") }}{% endblock %}
+{% block content %}
+<section class="card form-narrow">
+  <h1 class="big-title">{{ _("That didn't work") }}</h1>
+  <p>{{ message }}</p>
+  <p><a href="/">{{ _("Back to the start page") }}</a></p>
+</section>
+{% endblock %}
