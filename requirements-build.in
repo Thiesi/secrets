@@ -1,0 +1,3 @@
+# Build tools for the dependencies that have no NetBSD wheel and are built from source there.
+# markupsafe: setuptools (pydantic-core is built separately with pkgsrc maturin, see deploy/README.md).
+setuptools>=77

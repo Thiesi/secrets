@@ -16,29 +16,36 @@ at `https://secrets.networkxxiii.de`.
 
 ## Install or update
 
+Code and venv belong to root (the app can't change its own code); `.env`, data, backup and logs belong to
+`secrets`. Run as root:
+
 ```sh
-su -m secrets -c 'cd /home/secrets/app && git fetch --tags && git checkout vX.Y.Z'
-su -m secrets -c '/home/secrets/venv/bin/pip install --require-hashes -r /home/secrets/app/requirements.txt'
+cd /home/secrets/app && git fetch --tags && git checkout vX.Y.Z
+/home/secrets/venv/bin/pip install --require-hashes -r requirements-build.txt         # setuptools, hashed
+# pydantic-core: only when its pinned version changed (see below)
+/home/secrets/venv/bin/pip install --require-hashes --no-build-isolation -r requirements.txt
 su -m secrets -c 'cd /home/secrets/app && /home/secrets/venv/bin/python -m nxsecrets.cli migrate'
 /etc/rc.d/secrets restart
 ```
 
 The app runs from the checkout (`python -m` from `/home/secrets/app`); it isn't installed into the venv.
-`requirements.txt` pins every dependency with hashes. All of them are pure Python except `pydantic-core`,
-which has no NetBSD wheel. It is built once per version from its hash-pinned source archive, with Rust and
-`py313-maturin` from pkgsrc, and installed before the rest:
+`requirements.txt` pins every dependency with hashes. Two have no NetBSD wheel and are built from their
+hash-pinned source archives:
+
+- `markupsafe` with setuptools from `requirements-build.txt` (hashed too). `--no-build-isolation` makes pip use
+  that setuptools instead of fetching an unpinned one into an isolated build environment.
+- `pydantic-core`, once per version, with Rust and `py313-maturin` from pkgsrc, installed before the rest:
 
 ```sh
 grep -A200 '^pydantic-core==' requirements.txt | sed '/# via/q' > /tmp/pc.txt     # the pin with its hashes
 python3.13 -m venv --system-site-packages /tmp/pc-build                           # throwaway: sees pkgsrc's maturin
-/tmp/pc-build/bin/pip wheel --no-deps --no-build-isolation --no-binary pydantic-core --require-hashes \
-    -r /tmp/pc.txt -w /home/secrets/wheels && rm -rf /tmp/pc-build
-su -m secrets -c '/home/secrets/venv/bin/pip install --no-deps /home/secrets/wheels/pydantic_core-<version>-*.whl'
-su -m secrets -c '/home/secrets/venv/bin/pip install --require-hashes -r /home/secrets/app/requirements.txt'
+/tmp/pc-build/bin/pip wheel --no-deps --no-build-isolation --no-binary pydantic-core --require-hashes     -r /tmp/pc.txt -w /home/secrets/wheels && rm -rf /tmp/pc-build
+/home/secrets/venv/bin/pip install --no-deps /home/secrets/wheels/pydantic_core-<version>-*.whl
 ```
 
 The locally built wheel has its own hash, so it is installed with `--no-deps` first; the hashed install then
-finds `pydantic-core` already present at the pinned version. The venv never uses system site packages.
+finds `pydantic-core` already present at the pinned version (confirmed on Roanoke for 1.0.0). The app venv
+never uses system site packages.
 
 ## Run
 
@@ -46,7 +53,8 @@ finds `pydantic-core` already present at the pinned version. The venv never uses
   sample rc.d script in [`netbsd/secrets.rc`](netbsd/secrets.rc). The app reads `.env` from its working directory.
 - Apache: reverse proxy to that port; drop client-sent `X-Forwarded-For` and add the real one; set
   `X-Forwarded-Proto https`. Request body limit 2 MB on `POST /api/secrets` (50 personal links, each encrypted
-  separately), 64 KB elsewhere. `noindex`. The app sets its own security headers including the CSP.
+  separately), 64 KB elsewhere; on Roanoke enforced with mod_rewrite on Content-Length (413), chunked request
+  bodies get 411 (the app's pages never send chunked bodies). `noindex`. The app sets its own security headers including the CSP.
 - Health check for the programme lamp: `GET /healthz` answers `ok` when the app and its database respond.
 
 ## Periodic work (cron, user `secrets`)
