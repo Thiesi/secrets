@@ -25,7 +25,19 @@ su -m secrets -c 'cd /home/secrets/app && /home/secrets/venv/bin/python -m nxsec
 
 The app runs from the checkout (`python -m` from `/home/secrets/app`); it isn't installed into the venv.
 `requirements.txt` pins every dependency with hashes. All of them are pure Python except `pydantic-core`,
-which has no NetBSD wheel and is built from its pinned source archive (needs Rust from pkgsrc at install time).
+which has no NetBSD wheel. It is built once per version from its hash-pinned source archive, with Rust and
+`py313-maturin` from pkgsrc, and installed before the rest:
+
+```sh
+grep -A200 '^pydantic-core==' requirements.txt | sed '/# via/q' > /tmp/pc.txt     # the pin with its hashes
+python3.13 -m pip wheel --no-deps --no-build-isolation --no-binary pydantic-core --require-hashes \
+    -r /tmp/pc.txt -w /home/secrets/wheels                                          # system Python: sees maturin
+su -m secrets -c '/home/secrets/venv/bin/pip install --no-deps /home/secrets/wheels/pydantic_core-<version>-*.whl'
+su -m secrets -c '/home/secrets/venv/bin/pip install --require-hashes -r /home/secrets/app/requirements.txt'
+```
+
+The locally built wheel has its own hash, so it is installed with `--no-deps` first; the hashed install then
+finds `pydantic-core` already present at the pinned version. The venv never uses system site packages.
 
 ## Run
 
