@@ -30,8 +30,9 @@ which has no NetBSD wheel. It is built once per version from its hash-pinned sou
 
 ```sh
 grep -A200 '^pydantic-core==' requirements.txt | sed '/# via/q' > /tmp/pc.txt     # the pin with its hashes
-python3.13 -m pip wheel --no-deps --no-build-isolation --no-binary pydantic-core --require-hashes \
-    -r /tmp/pc.txt -w /home/secrets/wheels                                          # system Python: sees maturin
+python3.13 -m venv --system-site-packages /tmp/pc-build                           # throwaway: sees pkgsrc's maturin
+/tmp/pc-build/bin/pip wheel --no-deps --no-build-isolation --no-binary pydantic-core --require-hashes \
+    -r /tmp/pc.txt -w /home/secrets/wheels && rm -rf /tmp/pc-build
 su -m secrets -c '/home/secrets/venv/bin/pip install --no-deps /home/secrets/wheels/pydantic_core-<version>-*.whl'
 su -m secrets -c '/home/secrets/venv/bin/pip install --require-hashes -r /home/secrets/app/requirements.txt'
 ```
