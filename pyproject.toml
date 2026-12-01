@@ -1,6 +1,6 @@
 [project]
 name = "nxsecrets"
-version = "1.0.0"
+version = "1.0.1"
 description = "Secrets (NETWORK XXIII): generate passwords and keys, share them via zero-knowledge one-time links"
 requires-python = ">=3.10"
 dependencies = [

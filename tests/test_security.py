@@ -27,6 +27,7 @@ def test_security_headers(client):
     assert r.headers["cache-control"] == "no-store"
     assert r.headers["x-frame-options"] == "DENY"
     assert r.headers["x-robots-tag"] == "noindex, nofollow"
+    assert '<meta name="darkreader-lock">' in r.text     # Dark Reader would repaint the station colours
     css = client.get("/static/css/app.css")
     assert css.headers["cache-control"] == "no-cache" and "etag" in css.headers
     import re
