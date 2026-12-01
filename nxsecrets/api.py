@@ -2,13 +2,12 @@
 JSON API for one-time links.
 
 The browser encrypts; the server stores ciphertext plus two hashes:
-  probe = HKDF(k1, "bih-secrets/v1/probe")          proves the full link (with #k1)
-  auth  = HKDF(k1 [+ passphrase], "bih-secrets/v1/auth")  proves the passphrase too
-Knowing only the link id (it appears in b-gw's access log) gets you nothing.
+  probe = HKDF(k1, "secrets/v1/probe")          proves the full link (with #k1)
+  auth  = HKDF(k1 [+ passphrase], "secrets/v1/auth")  proves the passphrase too
+Knowing only the link id (it appears in the web server's access log) gets you nothing.
 
-Everything for anonymous use is under /api/anon/, which b-gw restricts to the
-Charité/BIH networks. GET /api/anon/eligibility is the probe the page uses to
-decide whether to offer anonymous links.
+Creating links needs a signed-in account with the service grant. Opening them
+needs only the link.
 """
 import json
 import logging
@@ -16,7 +15,7 @@ import sqlite3
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
 from . import notify, throttle
@@ -30,7 +29,7 @@ from .web import browser_family, check_csrf_header, client_ip
 logger = logging.getLogger("nxsecrets.api")
 router = APIRouter()
 
-PROBE_INFO = b"bih-secrets/v1/probe"
+PROBE_INFO = b"secrets/v1/probe"
 BAD_ADDRESS_CHARS = set(" ,;<>\r\n\t")
 MIN_KDF_ITER, MAX_KDF_ITER = 100_000, 5_000_000
 
@@ -95,12 +94,6 @@ class LinkIn(BaseModel):
         return v
 
 
-class AnonCreate(BaseModel):
-    link: LinkIn
-    hours: int = Field(ge=1)
-    kind: str | None = Field(default=None, max_length=40)
-
-
 class UserCreate(BaseModel):
     links: list[LinkIn] = Field(min_length=1)
     hours: int = Field(ge=1)
@@ -132,7 +125,6 @@ class Probe(BaseModel):
 
 class Reveal(Probe):
     auth: str
-    zone: Literal["internal", "external"] | None = None
 
     @field_validator("auth")
     @classmethod
@@ -171,10 +163,10 @@ def _insert_link(conn, share_id: int, link: LinkIn, max_views: int, hours: int) 
     )
 
 
-def event(conn, share_id: int, link_id: str | None, type_: str, *, zone=None, browser=None, detail=None) -> None:
+def event(conn, share_id: int, link_id: str | None, type_: str, *, browser=None, detail=None) -> None:
     conn.execute(
-        "INSERT INTO events (share_id, link_id, at, type, zone, browser, detail) VALUES (?,?,?,?,?,?,?)",
-        (share_id, link_id, now_iso(), type_, zone, browser, detail),
+        "INSERT INTO events (share_id, link_id, at, type, browser, detail) VALUES (?,?,?,?,?,?)",
+        (share_id, link_id, now_iso(), type_, browser, detail),
     )
 
 
@@ -207,31 +199,6 @@ def _load_link(conn, link_id: str) -> sqlite3.Row | None:
 def _throttle_open(request: Request) -> None:
     if not throttle.allow(("open", client_ip(request)), settings.limit_open_per_10min, 600):
         raise HTTPException(status_code=429, detail=_("Too many attempts. Please wait a few minutes."))
-
-
-# ── Anonymous (restricted to Charité/BIH networks by b-gw) ─────
-
-@router.get("/api/anon/eligibility")
-def anon_eligibility() -> Response:
-    """If this answers 204, b-gw let the request through: the visitor is on a Charité/BIH network."""
-    return Response(status_code=204)
-
-
-@router.post("/api/anon/secrets", dependencies=[Depends(check_csrf_header)])
-def anon_create(request: Request, body: AnonCreate):
-    if body.link.recipient or body.link.k1:
-        return error(400, "not_allowed", _("Sending by e-mail needs an account."))
-    if body.hours > settings.anon_max_hours:
-        return error(400, "limit", _("Links without an account are valid for at most {n} days.", n=settings.anon_max_hours // 24))
-    if not throttle.allow(("anon_create", client_ip(request)), settings.limit_anon_create_per_10min, 600):
-        return error(429, "rate_limited", _("Too many links in a short time. Please wait a few minutes."))
-    with db() as conn:
-        share_id = _insert_share(conn, user_id=None, label=None, kind=body.kind, mode="single",
-                                 has_pass=body.link.salt is not None, max_views=1, hours=body.hours,
-                                 notify_open=False, notify_expire=False)
-        _insert_link(conn, share_id, body.link, 1, body.hours)
-        event(conn, share_id, body.link.id, "created")
-    return {"id": body.link.id, "expires_at": in_hours(body.hours)}
 
 
 # ── Signed in ──────────────────────────────────────────────────
@@ -345,13 +312,12 @@ def link_reveal(request: Request, link_id: str, body: Reveal):
         if not same(sha256(b64u_decode(body.auth)), row["auth_hash"]):
             failures = row["failures"] + 1
             conn.execute("UPDATE links SET failures = ? WHERE id = ?", (failures, link_id))
-            event(conn, row["share_id"], link_id, "failed", zone=body.zone, browser=browser)
+            event(conn, row["share_id"], link_id, "failed", browser=browser)
             left = settings.max_passphrase_failures - failures
             if left <= 0:
                 end_link(conn, link_id, "destroyed")
                 event(conn, row["share_id"], link_id, "destroyed")
-                if row["user_id"]:
-                    notify.destroyed(row)
+                notify.destroyed(row)
                 return error(410, "destroyed", _(GONE_MESSAGES["destroyed"]))
             return error(403, "wrong_passphrase", _("Wrong passphrase. Attempts left: {n}", n=left), attempts_left=left)
 
@@ -359,10 +325,10 @@ def link_reveal(request: Request, link_id: str, body: Reveal):
         payload = {"ciphertext": b64u_encode(row["ciphertext"]), "iv": b64u_encode(row["iv"]),
                    "views_left": row["max_views"] - views, "last": views >= row["max_views"]}
         conn.execute("UPDATE links SET views = ?, last_view_at = ? WHERE id = ?", (views, now_iso(), link_id))
-        event(conn, row["share_id"], link_id, "opened", zone=body.zone, browser=browser,
+        event(conn, row["share_id"], link_id, "opened", browser=browser,
               detail=json.dumps({"view": views, "of": row["max_views"]}))
         if views >= row["max_views"]:
             end_link(conn, link_id, "consumed")
-        if row["user_id"] and row["notify_open"]:
-            notify.opened(row, views, body.zone, browser)
+        if row["notify_open"]:
+            notify.opened(row, views, browser)
     return payload

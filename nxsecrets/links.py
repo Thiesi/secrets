@@ -144,8 +144,6 @@ def detail(request: Request, share_id: int):
             if info.get("of", 1) > 1:
                 text += f" ({info['view']}/{info['of']})"
         meta = [ev["at"]]
-        if ev["zone"]:
-            meta.append(_("Charité/BIH network") if ev["zone"] == "internal" else _("outside the Charité/BIH network"))
         if ev["type"] in ("opened", "failed"):
             meta.append(ev["browser"] or _("unknown browser"))
         timeline.append({"type": ev["type"], "text": text, "who": who, "at": ev["at"], "meta": meta[1:]})

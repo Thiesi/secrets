@@ -1,9 +1,12 @@
 {% extends "base.html" %}
 {% block title %}How it works &amp; security{% endblock %}
 {% block content %}
+<section class="page-head" aria-labelledby="title">
+  <p class="eyebrow">Secrets · Manual</p>
+  <h1 id="title">How it works &amp; security</h1>
+  <p class="lead">Secrets is the NETWORK XXIII service for creating passwords and keys and handing them over safely, exactly once.</p>
+</section>
 <article class="prose">
-  <h1>How it works &amp; security</h1>
-  <p class="muted">BIH Secrets is a service of IDEA for creating passwords and keys and handing them over safely, exactly once.</p>
 
   <h2>Generating</h2>
   <p>All generators run in your browser and use its cryptographic random number generator (<code>crypto.getRandomValues</code>). Nothing you generate is sent to our server unless you create a one-time link.</p>
@@ -22,25 +25,26 @@
 
   <h2>What we store</h2>
   <ul>
-    <li><b>Encrypted secrets</b>, until they are opened, expire or are revoked. We can't decrypt them.</li>
-    <li><b>Accounts:</b> name, work e-mail address, password hash (Argon2id), optional two-factor seed.</li>
-    <li><b>Activity of a link</b>, visible to its creator: when it was created, mailed and opened, whether from the Charité/BIH network or outside, and the browser type. <b>No IP addresses.</b> This record is deleted {{ settings.metadata_retention_days }} days after the link has ended.</li>
-    <li>The web server logs requests (including IP addresses) for 14 days for operations and security. These logs never contain secrets or keys.</li>
+    <li><b>Encrypted secrets</b>, until they are opened, expire or are revoked. We can't decrypt them, and they are never included in backups.</li>
+    <li><b>Your account in Secrets:</b> the account identifier, address and name that the NETWORK XXIII sign-in passes on, your language, and your sessions with the browser type.</li>
+    <li><b>Activity of a link</b>, visible to its creator: when it was created, mailed and opened, the recipient's address if it was mailed, and the browser type. This record is deleted {{ settings.metadata_retention_days }} days after the link has ended.</li>
+    <li>Nightly encrypted backups contain the accounts and link activity, never the encrypted secrets, and are kept for up to 14 months.</li>
+    <li>The web server logs requests, including IP addresses, for operations and security, for about five weeks. These logs never contain secrets or keys.</li>
   </ul>
-  <p>More in the <a href="{{ settings.privacy_url }}">BIH privacy notice</a>.</p>
+  <p>Details in the <a href="{{ settings.station }}/privacy/">NETWORK XXIII privacy notice</a>.</p>
 
   <h2>Who can use it</h2>
   <ul>
-    <li>Generating and copying: everyone.</li>
-    <li>One-time links without an account: from the Charité/BIH network and VPN; one view, at most {{ settings.anon_max_hours // 24 }} days.</li>
-    <li>Accounts: staff with an address at bih-charite.de, charite.de, cfm-charite.de or dhzc-charite.de. The account works only after the address is confirmed, and it's re-confirmed once a year.</li>
+    <li>Generating and copying: everyone, without an account.</li>
+    <li>One-time links: NETWORK XXIII accounts with access to Secrets. You sign in with the station's sign-in, including its two-step sign-in. Access is granted on request: <a href="mailto:{{ settings.contact_email }}">{{ settings.contact_email }}</a>.</li>
+    <li>Links last up to {{ settings.user_max_hours // 24 }} days and can be opened up to {{ settings.user_max_views }} times; up to {{ settings.max_recipients }} recipients per hour.</li>
   </ul>
 
   <h2>Tips</h2>
   <ul>
     <li>Store a received secret in a password manager right away, and change initial passwords at first sign-in.</li>
     <li>If a link says it was already opened and that wasn't you, tell the sender at once.</li>
-    <li>BIH Secrets never asks for your Charité or BIH password.</li>
+    <li>Secrets never asks for your NETWORK XXIII password. Signing in always happens at login.NetWorkXXIII.de.</li>
   </ul>
 
   <h2>Credits</h2>

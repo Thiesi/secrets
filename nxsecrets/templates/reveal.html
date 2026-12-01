@@ -1,18 +1,13 @@
 {% extends "base.html" %}
 {% block title %}{{ _("A secret for you") }}{% endblock %}
-{% block topbar %}
-<header class="topbar">
-  <span class="brand">
-    <img class="brand-mark" src="/static/img/secrets-mark.svg" alt=""><span class="app">Secrets</span>
-  </span>
-  <nav class="topnav" aria-label="{{ _('Language') }}">
-    {# Switching language must keep the #key, so it's done in the page script (data-lang). #}
-    <span class="lang">
-      {% if lang == "en" %}<b>EN</b> · <a href="#" data-lang="de" lang="de">DE</a>{% else %}<a href="#" data-lang="en" lang="en">EN</a> · <b>DE</b>{% endif %}
-    </span>
-  </nav>
-</header>
+{% block nav %}<span class="nav-spacer"></span>{% endblock %}
+{% block lang %}
+{# Switching language must keep the #key, so it's done in the page script (data-lang). #}
+<span class="lang">
+  {% if lang == "en" %}<b>EN</b> · <a href="#" data-lang="de" lang="de">DE</a>{% else %}<a href="#" data-lang="en" lang="en">EN</a> · <b>DE</b>{% endif %}
+</span>
 {% endblock %}
+{% block account %}{% endblock %}
 {% block content %}
 {% include "_icons.html" %}
 {# Opening this page reveals nothing (link scanners only see this shell). The secret is fetched
@@ -39,7 +34,7 @@
     <div class="notice error" id="reveal-error" role="alert" hidden></div>
     <button class="btn big" type="submit"><svg aria-hidden="true"><use href="#i-eye"/></svg> {{ _("Reveal secret") }}</button>
   </form>
-  <p class="xsmall muted">{{ _("This page will never ask for your Charité or BIH login.") }} {{ _("Didn't expect this message?") }} <a href="mailto:{{ settings.contact_email }}">{{ _("Tell IDEA") }}</a>.</p>
+  <p class="xsmall muted">{{ _("This page will never ask for your NETWORK XXIII password.") }} {{ _("Didn't expect this message?") }} <a href="mailto:{{ settings.contact_email }}">{{ _("Tell us") }}</a>.</p>
 </section>
 
 <section class="card recv" id="state-revealed" hidden tabindex="-1">

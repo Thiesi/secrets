@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
 {% include "_icons.html" %}
-<div class="page-head">
-  <div>
-    <h1>{{ _("Generate a strong secret. Share it once.") }}</h1>
-    <p class="muted">{{ _("Everything is generated and encrypted in your browser. Our server only ever stores the encrypted version, and only until it is read.") }}</p>
-  </div>
-</div>
+<section class="page-head" aria-labelledby="title">
+  <p class="eyebrow">{{ settings.channel or "NETWORK XXIII" }} · {{ _("Passwords & one-time links") }}</p>
+  <h1 id="title">Secrets</h1>
+  <p class="lead">{{ _("Generate a strong secret. Share it once.") }}</p>
+  <p class="small muted sub-lead">{{ _("Everything is generated and encrypted in your browser. Our server only ever stores the encrypted version, and only until it is read.") }}</p>
+</section>
 
 <div class="split">
   {# Phones: one dropdown instead of the long list of types. #}
@@ -30,7 +30,7 @@
     {% endfor %}
   </nav>
 
-  <section class="card" aria-labelledby="gen-title">
+  <section class="card console" aria-labelledby="gen-title">
     <div class="row between">
       <div class="stack tight">
         <h2 id="gen-title">{{ _("Password") }}</h2>
@@ -41,7 +41,7 @@
         <span class="small muted normal">{{ _("Preset") }}</span>
         <select id="preset" class="select-sm">
           <option value="">{{ _("none") }}</option>
-          <option value="initial">{{ _("New staff: initial password") }}</option>
+          <option value="initial">{{ _("New account: initial password") }}</option>
           <option value="team">{{ _("Shared team account") }}</option>
           <option value="service">{{ _("Service account / API") }}</option>
         </select>
@@ -121,7 +121,6 @@
         <legend class="visually-hidden">{{ _("Send by e-mail") }}</legend>
         <div class="row between">
           <h3 class="row tight"><svg width="20" height="20" aria-hidden="true"><use href="#i-mail"/></svg> {{ _("Send by e-mail") }}</h3>
-          {% if settings.mail_enabled or settings.dev_mode %}<span class="pill viewed"><svg width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg> {{ _("your address is verified") }}</span>{% endif %}
         </div>
         <label class="field">{{ _("Recipients") }} <span class="hint">{{ _("One or more addresses, separated by commas or line breaks. Leave empty to only create the link.") }}</span>
           <textarea name="recipients" rows="2" class="textarea-short"></textarea>
@@ -135,7 +134,7 @@
           <label><input type="checkbox" name="notify_expire" checked> {{ _("Notify me if it expires unopened") }}</label>
           <label><input type="checkbox" name="copy_to_me"> {{ _("Send me a copy of the e-mail") }}</label>
         </div>
-        <p class="xsmall muted">{{ _("The e-mail names you as the sender and contains only the link, never the secret. To mail it, your browser passes the link to the server once; it is used to send the mail and not stored.") }}</p>
+        <p class="xsmall muted">{{ _("The e-mail names you as the sender and contains only the link, never the secret. To mail it, your browser passes the link to the server once; it is used to send the mail and not stored. For links the server could never open, add a passphrase and give it to the recipient another way.") }}</p>
         {% if not (settings.mail_enabled or settings.dev_mode) %}<div class="notice warn">{{ _("Sending e-mail is switched off at the moment. Create the link and copy it instead.") }}</div>{% endif %}
       </fieldset>
 
@@ -146,44 +145,21 @@
       <div class="notice error" id="share-error" role="alert" hidden></div>
     </form>
     {% else %}
-    {# ── Anonymous ── #}
-    <form class="link-panel" id="share-form" data-mode="anon" novalidate>
-      <div class="row between">
-        <h3>{{ _("One-time link") }}</h3>
-        <span class="small muted">{{ _("The key stays in the link after the #; we never see it.") }}</span>
-      </div>
-      <div class="opts">
-        <div class="field span2">{{ _("Expires after") }}
-          <div class="seg" role="radiogroup" aria-label="{{ _('Expires after') }}" id="anon-hours">
-            <button type="button" data-hours="1" role="radio" aria-checked="false">{{ _("1 hour") }}</button><button type="button" data-hours="24" class="on" role="radio" aria-checked="true">{{ _("1 day") }}</button><button type="button" data-hours="72" role="radio" aria-checked="false">{{ _("3 days") }}</button><button type="button" data-hours="168" role="radio" aria-checked="false">{{ _("7 days") }}</button>
-          </div>
-        </div>
-        <div class="field">{{ _("Can be opened") }}
-          <div class="seg"><button type="button" class="on" aria-disabled="true">{{ _("once") }}</button></div>
-        </div>
-        <label class="field">{{ _("Extra passphrase") }} <span class="hint">{{ _("Optional. Tell the recipient on another channel, e.g. by phone.") }}</span>
-          <input type="text" name="passphrase" autocomplete="off" placeholder="{{ _('none') }}">
-        </label>
-      </div>
-      <div class="row" id="anon-allowed" hidden>
-        <button class="btn" type="submit"><svg aria-hidden="true"><use href="#i-link"/></svg> {{ _("Create link") }}</button>
-        <span class="small muted">{{ _("Without an account: one view, at most 7 days.") }}</span>
-      </div>
-      <div class="notice info" id="anon-denied" hidden><svg aria-hidden="true"><use href="#i-info"/></svg>
-        <div>{{ _("Creating links without an account works only from the Charité/BIH network and VPN. Sign in to create links from anywhere. Generating and copying works everywhere.") }}</div></div>
-      <div class="notice error" id="share-error" role="alert" hidden></div>
+    {# ── Signed out: generating works for everyone, links need an account with access ── #}
+    <section class="link-panel" id="share-form" data-mode="guest" aria-labelledby="guest-title">
+      <h3 id="guest-title">{{ _("One-time links") }}</h3>
       <div class="lockrow">
         <svg aria-hidden="true"><use href="#i-lock"/></svg>
         <div>
-          <b>{{ _("More with an account") }}</b> ({{ _("BIH, Charité, CFM and DHZC addresses") }}):
+          <p>{{ _("Creating one-time links needs a NETWORK XXIII account with access to Secrets. Generating and copying works for everyone.") }}</p>
           <ul>
-            <li>{{ _("send the link by e-mail") }}</li><li>{{ _("allow several views") }}</li><li>{{ _("validity up to 30 days") }}</li>
+            <li>{{ _("send the link by e-mail") }}</li><li>{{ _("allow several views") }}</li><li>{{ _("validity up to {n} days", n=settings.user_max_hours // 24) }}</li>
             <li>{{ _("see when it was opened") }}</li><li>{{ _("revoke it at any time") }}</li><li>{{ _("get notified") }}</li>
           </ul>
-          <a href="/register">{{ _("Create an account") }}</a> · <a href="/login">{{ _("Sign in") }}</a>
+          <a class="btn" href="/login">{{ _("Sign in") }}</a>
         </div>
       </div>
-    </form>
+    </section>
     {% endif %}
 
     {# ── Result: the link exists only here, in this browser ── #}

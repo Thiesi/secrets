@@ -1,6 +1,6 @@
 """
 Layout checks and full-page screenshots at desktop and phone size (device emulation in headless Edge/Chrome),
-against a running dev server (or BASE_URL=https://secrets.bihealth.org for the live site):
+against a running dev server (or BASE_URL=https://secrets.networkxxiii.de for the live site):
 
     python tests/mobile_shots.py OUTDIR [browser]        exit code 1 if a layout check fails
 
@@ -28,7 +28,7 @@ BASE = os.environ.get("BASE_URL", "http://localhost:8000")
 OUT = pathlib.Path(sys.argv[1])
 BROWSER = sys.argv[2] if len(sys.argv) > 2 else r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 FAILED: list = []
-PAGES = {"generate": "/", "login": "/login", "register": "/register", "how": "/how", "reveal": "/s/AAAAAAAAAAAAAAAAAAAAAA#" + "A" * 43}
+PAGES = {"generate": "/", "how": "/how", "reveal": "/s/AAAAAAAAAAAAAAAAAAAAAA#" + "A" * 43, "error": "/nowhere"}
 
 
 async def shoot():
@@ -43,14 +43,15 @@ async def shoot():
     # Layout checks on the generator page: desktop shows the type list, phones the dropdown, and the generator
     # card starts near the top either way (regression: the dropdown leaked into the desktop grid, 26 Nov).
     visible = "(s => { const e = document.querySelector(s); return !!e && getComputedStyle(e).display !== 'none'; })"
-    for width, mobile, nav, select in ((1360, False, True, False), (390, True, False, True)):
+    # Phones: the station header (two rows) and page head sit above the generator, so it starts lower there.
+    for width, mobile, nav, select, top in ((1360, False, True, False, 450), (390, True, False, True, 560)):
         await page.send("Emulation.setDeviceMetricsOverride", width=width, height=900, deviceScaleFactor=1, mobile=mobile)
         await page.goto(BASE + "/")
         await asyncio.sleep(0.5)
         got_nav = await page.js(visible + "('#gen-nav')")
         got_select = await page.js(visible + "('.gen-select')")
         card_top = await page.js("document.querySelector('#gen-title').getBoundingClientRect().top")
-        ok = got_nav == nav and got_select == select and card_top < 450
+        ok = got_nav == nav and got_select == select and card_top < top
         FAILED.extend([] if ok else [width])
         print(f"{'PASS' if ok else 'FAIL'} layout at {width}px: type list {got_nav}, dropdown {got_select}, generator at {card_top:.0f}px")
     await page.send("Emulation.setDeviceMetricsOverride", width=390, height=844, deviceScaleFactor=2, mobile=True)

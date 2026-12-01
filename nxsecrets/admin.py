@@ -1,13 +1,15 @@
-"""Admin area for IDEA: figures, accounts, abuse switch, audit export. Admins can't read secrets either."""
+"""Admin area: figures, accounts, abuse switch, audit export. Admins can't read secrets either.
+
+Who is an admin follows the login service (the secrets-admin grant), refreshed at every sign-in."""
 import csv
 import io
 import re
 from datetime import timedelta
+from urllib.parse import quote
 
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import RedirectResponse, Response
 
-from . import auth, notify
 from .api import end_link, event
 from .db import db
 from .i18n import _
@@ -42,10 +44,8 @@ def admin_home(request: Request, q: str = "", notice=None):
         one = lambda sql, *a: conn.execute(sql, a).fetchone()[0]  # noqa: E731
         stats = {
             "users": one("SELECT COUNT(*) FROM users"),
-            "confirmed": one("SELECT COUNT(*) FROM users WHERE verified_at IS NOT NULL AND disabled_at IS NULL"),
             "disabled": one("SELECT COUNT(*) FROM users WHERE disabled_at IS NOT NULL"),
             "active": one("SELECT COUNT(*) FROM links WHERE state = 'active'"),
-            "active_anon": one("SELECT COUNT(*) FROM links l JOIN shares s ON s.id = l.share_id WHERE l.state = 'active' AND s.user_id IS NULL"),
             "mails_7d": one("SELECT COUNT(*) FROM events WHERE type = 'mailed' AND at >= ?", week),
             "opened_7d": one("SELECT COUNT(*) FROM events WHERE type = 'opened' AND at >= ?", week),
             "failed_7d": one("SELECT COUNT(*) FROM events WHERE type IN ('failed', 'destroyed') AND at >= ?", week),
@@ -53,7 +53,7 @@ def admin_home(request: Request, q: str = "", notice=None):
         }
         needle = f"%{q.strip().lower()}%"
         accounts = conn.execute(
-            "SELECT id, email, name, is_admin, created_at, verified_at, last_login_at, disabled_at, disabled_reason, totp_enabled,"
+            "SELECT id, email, name, is_admin, created_at, last_login_at, disabled_at, disabled_reason,"
             " (SELECT COUNT(*) FROM shares s WHERE s.user_id = users.id) AS shares"
             " FROM users WHERE ? = '%%' OR lower(email) LIKE ? OR lower(name) LIKE ? ORDER BY created_at DESC LIMIT 200",
             (needle, needle, needle),
@@ -73,14 +73,14 @@ def disable_link(request: Request, link: str = Form(""), csrf: str = Form("")):
         if admin is None:
             return _forbidden(request, None)
         row = conn.execute("SELECT l.id, l.share_id, l.state, u.email FROM links l JOIN shares s ON s.id = l.share_id"
-                           " LEFT JOIN users u ON u.id = s.user_id WHERE l.id = ?", (link_id,)).fetchone() if LINK_ID_RE.fullmatch(link_id) else None
+                           " JOIN users u ON u.id = s.user_id WHERE l.id = ?", (link_id,)).fetchone() if LINK_ID_RE.fullmatch(link_id) else None
         if row is None:
             return RedirectResponse("/admin?msg=link_unknown", status_code=303)
         if row["state"] == "active":
             end_link(conn, row["id"], "revoked")
             event(conn, row["share_id"], row["id"], "revoked", detail="by an administrator")
-        _audit(conn, admin, "disable_link", row["id"], f"creator: {row['email'] or 'anonymous'}")
-        creator = row["email"] or _("anonymous (no account)")
+        _audit(conn, admin, "disable_link", row["id"], f"creator: {row['email']}")
+        creator = row["email"]
     return admin_home(request, notice=("ok", _("The link has been disabled and its secret deleted. Creator: {creator}", creator=creator)))
 
 
@@ -94,26 +94,17 @@ def user_action(request: Request, user_id: int, action: str = Form(""), csrf: st
         target = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
         if target is None:
             return RedirectResponse("/admin", status_code=303)
-        if target["id"] == admin["user_id"] and action in ("disable", "revoke_admin"):
+        if target["id"] == admin["user_id"] and action == "disable":
             return RedirectResponse("/admin?msg=not_yourself", status_code=303)
         if action == "disable":
             conn.execute("UPDATE users SET disabled_at = ?, disabled_reason = ? WHERE id = ?", (now_iso(), "disabled by an administrator", user_id))
             conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
         elif action == "enable":
             conn.execute("UPDATE users SET disabled_at = NULL, disabled_reason = NULL WHERE id = ?", (user_id,))
-        elif action == "make_admin":
-            conn.execute("UPDATE users SET is_admin = 1 WHERE id = ?", (user_id,))
-        elif action == "revoke_admin":
-            conn.execute("UPDATE users SET is_admin = 0 WHERE id = ?", (user_id,))
-        elif action == "confirm" and not target["verified_at"]:
-            auth.confirm_manually(conn, user_id, admin["user_id"], "admin page")
-            return RedirectResponse(f"/admin?msg=done&q={target['email']}", status_code=303)
-        elif action == "resend" and not target["verified_at"]:
-            notify.verify_address(target["email"], target["name"], auth.issue_token(conn, user_id, "verify", 24), target["lang"] or "en")
         else:
             return RedirectResponse("/admin", status_code=303)
         _audit(conn, admin, action, target["email"])
-    return RedirectResponse(f"/admin?msg=done&q={target['email']}", status_code=303)
+    return RedirectResponse(f"/admin?msg=done&q={quote(target['email'])}", status_code=303)
 
 
 @router.get("/admin/audit.csv")

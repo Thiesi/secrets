@@ -15,21 +15,12 @@ router = APIRouter()
 
 # Short notices after a redirect (?done=<code>): only fixed texts, nothing from the URL is shown.
 DONE = {
-    "registered": ("ok", "Almost done: we sent you an e-mail. Click the link in it to activate your account."),
-    "verified": ("ok", "Your address is confirmed and your account is active."),
     "signed_out": ("info", "You have been signed out."),
-    "reset_sent": ("info", "If an account exists for this address, we've sent a link to set a new password."),
-    "password_set": ("ok", "Your new password is set. Please sign in."),
-    "password_changed": ("ok", "Your password has been changed."),
-    "totp_on": ("ok", "Two-factor sign-in is on."),
-    "totp_off": ("info", "Two-factor sign-in is off."),
+    "sign_in_cancelled": ("info", "The sign-in was cancelled."),
     "sessions_ended": ("ok", "All other sessions have been signed out."),
-    "reconfirmed": ("ok", "Thanks! Your account is confirmed for another year."),
     "revoked": ("ok", "The link has been revoked and the secret deleted."),
     "extended": ("ok", "The validity has been extended."),
-    "name_changed": ("ok", "Your name has been saved."),
-    "deleted": ("info", "Your account has been deleted."),
-    "verify_sent": ("info", "If the account exists and isn't confirmed yet, we've sent a new confirmation link."),
+    "deleted": ("info", "Everything Secrets stored about your account has been deleted."),
 }
 
 
@@ -105,11 +96,15 @@ def how(request: Request):
 
 
 @router.get("/lang/{code}")
-def set_lang(code: str, next: str = "/"):
+def set_lang(request: Request, code: str, next: str = "/"):
     if code not in i18n.LANGS:
         code = "en"
     if not next.startswith("/") or next.startswith("//") or "\\" in next:
         next = "/"
+    with db() as conn:
+        user = current_user(conn, request)
+        if user is not None:   # notifications by mail follow the language chosen here
+            conn.execute("UPDATE users SET lang = ? WHERE id = ?", (code, user["user_id"]))
     resp = RedirectResponse(next, status_code=303)
     resp.set_cookie("lang", code, max_age=365 * 24 * 3600, secure=settings.cookie_secure, samesite="lax", path="/")
     return resp

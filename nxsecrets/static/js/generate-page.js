@@ -1,5 +1,5 @@
 // Generator page: generators, bulk, spelling, and creating one-time links.
-import { $, $$, t, esc, colorize, copyText, spellHTML, postJSON, onInternalNetwork, formatDate } from "./common.js";
+import { $, $$, t, esc, colorize, copyText, spellHTML, postJSON, formatDate } from "./common.js";
 import { generators, strength, loadWords } from "./generators.js";
 import { createLinks } from "./crypto.js";
 
@@ -157,7 +157,7 @@ function secretValue() {
 
 // ── Sharing ───────────────────────────────────────────────────
 const form = $("#share-form");
-const mode = form.dataset.mode;  // "anon" | "user"
+const mode = form.dataset.mode;  // "guest" (sign-in prompt) | "user"
 $("#btn-link").addEventListener("click", () => form.scrollIntoView({ behavior: "smooth", block: "start" }));
 
 function showError(text) {
@@ -213,38 +213,7 @@ function payloadOrError(message) {
 
 const linkURL = (it) => `${location.origin}/s/${it.id}#${it.k1}`;
 
-if (mode === "anon") {
-  let hours = 24;
-  $("#anon-hours").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-hours]");
-    if (!b) return;
-    $$("#anon-hours button").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b); });
-    hours = +b.dataset.hours;
-  });
-  onInternalNetwork().then((ok) => {
-    $("#anon-allowed").hidden = ok === false;
-    $("#anon-denied").hidden = ok !== false;
-  });
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    showError("");
-    const payload = payloadOrError();
-    if (!payload) return;
-    const passphrase = form.passphrase.value;
-    setBusy(true);
-    try {
-      const [link] = await createLinks(payload, { passphrase });
-      const res = await postJSON("/api/anon/secrets", { link: link.body, hours, kind: current });
-      showResult([{ url: linkURL(link) }],
-        t("Link created. It expires on {date} and can be opened once.", { date: formatDate(res.expires_at) }), !!passphrase);
-    } catch (err) {
-      showError(err.status === 403 && err.code !== "rate_limited"
-        ? t("Creating links without an account works only from the Charité/BIH network and VPN.") : err.message);
-    } finally {
-      setBusy(false);
-    }
-  });
-} else {
+if (mode === "user") {
   const PRESETS = {
     initial: { gen: "initial", hours: 72, views: 1, notify_open: true, notify_expire: true, mode: "personal",
       message: t("Your initial password. You will be asked to change it when you first sign in.") },

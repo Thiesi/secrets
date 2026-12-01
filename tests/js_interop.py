@@ -105,7 +105,7 @@ def main() -> int:
     b = c["body"]
     check("JS link id is 16 bytes", len(b64u_decode(b["id"])) == 16 and b["id"] == c["id"])
     check("JS probe_hash = SHA-256(HKDF(k1, probe))",
-          b64u_decode(b["probe_hash"]) == hashlib.sha256(hkdf(b64u_decode(c["k1"]), b"bih-secrets/v1/probe")).digest())
+          b64u_decode(b["probe_hash"]) == hashlib.sha256(hkdf(b64u_decode(c["k1"]), b"secrets/v1/probe")).digest())
     py_auth = auth(c["k1"], "Pässwort", b["salt"], b["kdf_iter"])
     check("JS auth_hash matches Python auth", b64u_decode(b["auth_hash"]) == hashlib.sha256(b64u_decode(py_auth)).digest())
     plain = decrypt(c["k1"], b["ciphertext"], b["iv"], "Pässwort", b["salt"], b["kdf_iter"])

@@ -44,16 +44,6 @@ export async function postJSON(url, body) {
   return data;
 }
 
-/** True if b-gw lets this browser reach /api/anon/ (Charité/BIH network or VPN), false if not, null if unknown. */
-export async function onInternalNetwork() {
-  try {
-    const res = await fetch("/api/anon/eligibility", { credentials: "same-origin", cache: "no-store" });
-    if (res.status === 204) return true;
-    if (res.status === 403) return false;
-  } catch { /* offline */ }
-  return null;
-}
-
 let toastTimer;
 export function toast(text) {
   const el = $("#toast");

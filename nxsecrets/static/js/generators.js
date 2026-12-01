@@ -117,7 +117,7 @@ export function generators() {
     apikey: {
       title: t("API key / token"), desc: t("Alphanumeric token with an optional prefix that makes keys recognisable (and findable by secret scanners)."),
       opts: [
-        { id: "prefix", label: t("Prefix"), type: "select", items: [["", t("none")], ["bih_", "bih_"], ["api_", "api_"], ["sk_live_", "sk_live_"], ["sk_test_", "sk_test_"]], val: "" },
+        { id: "prefix", label: t("Prefix"), type: "select", items: [["", t("none")], ["api_", "api_"], ["sk_live_", "sk_live_"], ["sk_test_", "sk_test_"]], val: "" },
         { id: "len", label: t("Length (after prefix)"), type: "seg", items: [["24", "24"], ["32", "32"], ["48", "48"], ["64", "64"]], val: "32" },
       ],
       gen(o) { const n = +o.len; return { value: o.prefix + randStr(n, ALNUM), bits: n * Math.log2(62) }; },

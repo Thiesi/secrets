@@ -1,76 +1,42 @@
 """
-Accounts: password hashing, server-side sessions, TOTP.
+Sessions. Who someone is comes from the station's login service (oidc.py); this
+module only keeps the app's own sign-in session.
 
 Sessions live in the database (revocable, "sign out everywhere"); the cookie
 holds a random id, and the database only its SHA-256.
 """
-import base64
-import hashlib
-import hmac
 import secrets
 import sqlite3
-import struct
-import time
 from datetime import timedelta
 
-from argon2 import PasswordHasher
-from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import Request
 
 from .config import settings
 from .util import iso, now_iso, parse_iso, sha256_hex, utcnow
 
-_hasher = PasswordHasher()
-# Used to keep timing equal when an account doesn't exist.
-_DUMMY_HASH = _hasher.hash("not a real password, only for timing")
+
+def upsert_user(conn: sqlite3.Connection, claims: dict) -> sqlite3.Row:
+    """Create or refresh the account for a verified sign-in. Address, name and admin role follow the login service."""
+    sub, email = claims["sub"], (claims.get("email") or "").strip().lower()
+    name = " ".join(str(claims.get("name") or "").split())[:100] or email.split("@")[0]
+    is_admin = int(settings.admin_service in (claims.get("nx_services") or []))
+    row = conn.execute("SELECT id FROM users WHERE sub = ?", (sub,)).fetchone()
+    if row is None:
+        conn.execute("INSERT INTO users (sub, email, name, is_admin, created_at, last_login_at) VALUES (?,?,?,?,?,?)",
+                     (sub, email, name, is_admin, now_iso(), now_iso()))
+        conn.execute("INSERT INTO audit (at, action, target) VALUES (?, 'first_sign_in', ?)", (now_iso(), email))
+    else:
+        conn.execute("UPDATE users SET email = ?, name = ?, is_admin = ?, last_login_at = ? WHERE id = ?",
+                     (email, name, is_admin, now_iso(), row["id"]))
+    return conn.execute("SELECT * FROM users WHERE sub = ?", (sub,)).fetchone()
 
 
-def hash_password(password: str) -> str:
-    return _hasher.hash(password)
-
-
-def verify_password(password_hash: str | None, password: str) -> bool:
-    try:
-        return _hasher.verify(password_hash or _DUMMY_HASH, password) and password_hash is not None
-    except (VerificationError, InvalidHashError):
-        return False
-
-
-def normalize_email(email: str) -> str:
-    return (email or "").strip().lower()
-
-
-def domain_allowed(email: str) -> bool:
-    email = normalize_email(email)
-    if email.count("@") != 1:
-        return False
-    local, domain = email.split("@")
-    return bool(local) and domain in settings.domains
-
-
-def confirm_manually(conn: sqlite3.Connection, user_id: int, actor_id: int | None, via: str) -> None:
-    """Mark an address as confirmed without the mail link (operator/admin, e.g. while mail is broken)."""
-    from datetime import timedelta as _td
-
-    now = utcnow()
-    conn.execute(
-        "UPDATE users SET verified_at = COALESCE(verified_at, ?), confirmed_until = ?, reconfirm_sent_at = NULL WHERE id = ?",
-        (iso(now), iso(now + _td(days=settings.reconfirm_days)), user_id),
-    )
-    target = conn.execute("SELECT email FROM users WHERE id = ?", (user_id,)).fetchone()[0]
-    conn.execute("INSERT INTO audit (at, actor_id, action, target, detail) VALUES (?, ?, 'confirm_manually', ?, ?)",
-                 (iso(now), actor_id, target, via))
-
-
-# ── Sessions ──────────────────────────────────────────────────
-
-def create_session(conn: sqlite3.Connection, user_id: int, stage: str, browser: str) -> str:
+def create_session(conn: sqlite3.Connection, user_id: int, browser: str, id_token: str | None = None) -> str:
     sid = secrets.token_urlsafe(32)
     now = utcnow()
-    max_age = timedelta(minutes=10) if stage == "totp" else timedelta(days=settings.session_max_days)
     conn.execute(
-        "INSERT INTO sessions (id_hash, user_id, stage, created_at, last_seen_at, expires_at, browser) VALUES (?,?,?,?,?,?,?)",
-        (sha256_hex(sid), user_id, stage, iso(now), iso(now), iso(now + max_age), browser),
+        "INSERT INTO sessions (id_hash, user_id, created_at, last_seen_at, expires_at, browser, id_token) VALUES (?,?,?,?,?,?,?)",
+        (sha256_hex(sid), user_id, iso(now), iso(now), iso(now + timedelta(days=settings.session_max_days)), browser, id_token),
     )
     return sid
 
@@ -79,7 +45,7 @@ def load_session(conn: sqlite3.Connection, sid: str | None) -> sqlite3.Row | Non
     if not sid:
         return None
     row = conn.execute(
-        "SELECT s.*, u.email, u.name, u.is_admin, u.verified_at, u.disabled_at, u.lang, u.totp_enabled "
+        "SELECT s.*, u.sub, u.email, u.name, u.is_admin, u.disabled_at, u.lang "
         "FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id_hash = ?",
         (sha256_hex(sid),),
     ).fetchone()
@@ -95,73 +61,17 @@ def load_session(conn: sqlite3.Connection, sid: str | None) -> sqlite3.Row | Non
     return row
 
 
-def delete_session(conn: sqlite3.Connection, sid: str | None) -> None:
-    if sid:
-        conn.execute("DELETE FROM sessions WHERE id_hash = ?", (sha256_hex(sid),))
+def delete_session(conn: sqlite3.Connection, sid: str | None) -> str | None:
+    """Ends the session; returns its ID token (for the login service's sign-out), if any."""
+    if not sid:
+        return None
+    row = conn.execute("SELECT id_token FROM sessions WHERE id_hash = ?", (sha256_hex(sid),)).fetchone()
+    conn.execute("DELETE FROM sessions WHERE id_hash = ?", (sha256_hex(sid),))
+    return row["id_token"] if row else None
 
 
 def current_user(conn: sqlite3.Connection, request: Request) -> sqlite3.Row | None:
-    """The signed-in user (fully signed in, address confirmed), or None."""
+    """The signed-in user, or None."""
     from .web import SESSION_COOKIE
 
-    row = load_session(conn, request.cookies.get(SESSION_COOKIE))
-    if row is None or row["stage"] != "full" or not row["verified_at"]:
-        return None
-    return row
-
-
-# ── One-time tokens (confirm address, reset password, re-confirm) ──
-
-def issue_token(conn: sqlite3.Connection, user_id: int, purpose: str, hours: int) -> str:
-    token = secrets.token_urlsafe(32)
-    conn.execute("UPDATE tokens SET used_at = ? WHERE user_id = ? AND purpose = ? AND used_at IS NULL",
-                 (now_iso(), user_id, purpose))
-    conn.execute(
-        "INSERT INTO tokens (token_hash, user_id, purpose, created_at, expires_at) VALUES (?,?,?,?,?)",
-        (sha256_hex(token), user_id, purpose, now_iso(), iso(utcnow() + timedelta(hours=hours))),
-    )
-    return token
-
-
-def use_token(conn: sqlite3.Connection, token: str, purpose: str, consume: bool = True) -> sqlite3.Row | None:
-    row = conn.execute(
-        "SELECT * FROM tokens WHERE token_hash = ? AND purpose = ? AND used_at IS NULL",
-        (sha256_hex(token or ""), purpose),
-    ).fetchone()
-    if row is None or parse_iso(row["expires_at"]) < utcnow():
-        return None
-    if consume:
-        conn.execute("UPDATE tokens SET used_at = ? WHERE token_hash = ?", (now_iso(), row["token_hash"]))
-    return row
-
-
-# ── TOTP (RFC 6238: SHA-1, 6 digits, 30 s) ────────────────────
-
-def new_totp_secret() -> str:
-    return base64.b32encode(secrets.token_bytes(20)).decode("ascii")
-
-
-def totp_at(secret_b32: str, step: int) -> str:
-    key = base64.b32decode(secret_b32)
-    digest = hmac.new(key, struct.pack(">Q", step), hashlib.sha1).digest()
-    offset = digest[-1] & 0x0F
-    code = (struct.unpack(">I", digest[offset:offset + 4])[0] & 0x7FFFFFFF) % 1_000_000
-    return f"{code:06d}"
-
-
-def totp_check(secret_b32: str, code: str, last_step: int | None, now: float | None = None) -> int | None:
-    """The matching time step (±1 for clock drift), or None. A step can't be used twice."""
-    code = "".join(ch for ch in (code or "") if ch.isdigit())
-    if len(code) != 6:
-        return None
-    step = int((now or time.time()) // 30)
-    for candidate in (step - 1, step, step + 1):
-        if (last_step is None or candidate > last_step) and hmac.compare_digest(totp_at(secret_b32, candidate), code):
-            return candidate
-    return None
-
-
-def totp_uri(secret_b32: str, email: str) -> str:
-    from urllib.parse import quote
-
-    return f"otpauth://totp/{quote('BIH Secrets')}:{quote(email)}?secret={secret_b32}&issuer={quote('BIH Secrets')}"
+    return load_session(conn, request.cookies.get(SESSION_COOKIE))

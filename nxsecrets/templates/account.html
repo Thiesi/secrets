@@ -1,64 +1,30 @@
 {% extends "base.html" %}
-{% from "_forms.html" import field with context %}
 {% block title %}{{ _("Account") }}{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>{{ _("Account") }}</h1><p class="muted">{{ account.email }}</p></div></div>
+<section class="page-head" aria-labelledby="title">
+  <p class="eyebrow">Secrets · {{ _("Account") }}</p>
+  <h1 id="title">{{ _("Account") }}</h1>
+  <p class="lead mono">{{ user.email }}</p>
+</section>
 
 <div class="grid-2">
   <section class="card">
-    <h2>{{ _("Name") }}</h2>
-    <form method="post" action="/account/name" class="stack">
-      <input type="hidden" name="csrf" value="{{ csrf }}">
-      {{ field("name", _("Shown to recipients as the sender"), "text", account.name, errors.name if errors else None, autocomplete="name") }}
-      <div><button class="btn secondary" type="submit">{{ _("Save") }}</button></div>
-    </form>
+    <h2>{{ _("Your NETWORK XXIII account") }}</h2>
+    <p>{{ _("You sign in to Secrets with your NETWORK XXIII account. Name, address, password and two-step sign-in are managed there.") }}</p>
     <dl class="kv">
-      <dt>{{ _("Registered") }}</dt><dd>{{ account.created_at|localtime("date") }}</dd>
-      <dt>{{ _("Confirmed until") }}</dt><dd>{{ account.confirmed_until|localtime("date") }}</dd>
-      {% if account.is_admin %}<dt>{{ _("Role") }}</dt><dd>{{ _("Administrator") }}</dd>{% endif %}
+      <dt>{{ _("Name") }}</dt><dd>{{ user.name }}</dd>
+      <dt>{{ _("Address") }}</dt><dd class="mono">{{ user.email }}</dd>
+      {% if user.is_admin %}<dt>{{ _("Role") }}</dt><dd>{{ _("Administrator") }}</dd>{% endif %}
     </dl>
-  </section>
-
-  <section class="card">
-    <h2>{{ _("Change password") }}</h2>
-    <form method="post" action="/account/password" class="stack">
-      <input type="hidden" name="csrf" value="{{ csrf }}">
-      {{ field("current", _("Current password"), "password", autocomplete="current-password") }}
-      {{ field("password", _("New password"), "password", "", errors.password if errors else None, _("At least {n} characters.", n=settings.min_password_length), autocomplete="new-password") }}
-      {{ field("password2", _("Repeat the new password"), "password", autocomplete="new-password") }}
-      <div><button class="btn secondary" type="submit">{{ _("Change password") }}</button></div>
-    </form>
-  </section>
-
-  <section class="card" id="totp">
-    <h2>{{ _("Two-factor sign-in") }}</h2>
-    {% if account.totp_enabled %}
-      <p><span class="pill viewed">{{ _("On") }}</span> {{ _("You enter a code from your authenticator app when you sign in.") }}</p>
-      <form method="post" action="/account/totp/disable" class="stack">
-        <input type="hidden" name="csrf" value="{{ csrf }}">
-        {{ field("current", _("Your password, to turn it off"), "password", "", errors.totp_off if errors else None, autocomplete="current-password") }}
-        <div><button class="btn danger" type="submit">{{ _("Turn off") }}</button></div>
-      </form>
-    {% elif totp_qr %}
-      <p class="small">{{ _("Scan the code with an authenticator app (e.g. Microsoft Authenticator, FreeOTP, 2FAS), then enter the 6-digit code it shows.") }}</p>
-      <img class="qr" src="{{ totp_qr }}" alt="{{ _('QR code for the authenticator app') }}" width="200" height="200">
-      <details><summary class="small summary">{{ _("Can't scan? Enter the key by hand") }}</summary><p class="mono small">{{ account.totp_secret }}</p></details>
-      <form method="post" action="/account/totp/enable" class="stack">
-        <input type="hidden" name="csrf" value="{{ csrf }}">
-        {{ field("code", _("Code from the app"), "text", "", errors.totp if errors else None, autocomplete="one-time-code", extra='inputmode="numeric" maxlength="7"') }}
-        <div><button class="btn" type="submit">{{ _("Turn on") }}</button></div>
-      </form>
-    {% else %}
-      <p class="small">{{ _("Protect your account with a code from an authenticator app in addition to your password.") }}</p>
-      <form method="post" action="/account/totp/start"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn secondary" type="submit">{{ _("Set up") }}</button></form>
-    {% endif %}
+    <p class="small muted">{{ _("Recipients see your name and address as the sender. Changes take effect the next time you sign in.") }}</p>
+    <div><a class="btn secondary" href="{{ settings.account_url }}">{{ _("Manage account") }}</a></div>
   </section>
 
   <section class="card">
     <h2>{{ _("Sessions") }}</h2>
     <ul class="stack tight small">
       {% for s in sessions %}
-      <li>{{ s.browser or _("unknown browser") }} · {{ _("since") }} {{ s.created_at|localtime("date") }}{% if s.id_hash == current_session %} · <b>{{ _("this browser") }}</b>{% endif %}</li>
+      <li>{{ s.browser or _("unknown browser") }} · {{ _("since") }} <span class="mono">{{ s.created_at|localtime("date") }}</span>{% if s.id_hash == current_session %} · <b>{{ _("this browser") }}</b>{% endif %}</li>
       {% endfor %}
     </ul>
     {% if sessions|length > 1 %}
@@ -67,13 +33,14 @@
   </section>
 
   <section class="card">
-    <h2>{{ _("Delete account") }}</h2>
-    <p class="small">{{ _("Deletes your account and all your links at once. Links that haven't been opened yet stop working.") }}</p>
-    <form method="post" action="/account/delete" class="stack">
+    <h2>{{ _("Delete my data in Secrets") }}</h2>
+    <p class="small">{{ _("Deletes everything Secrets stores about you, including your {n} links. Links that haven't been opened yet stop working. Your NETWORK XXIII account stays; you can sign in again later.", n=shares) }}</p>
+    <form method="post" action="/account/delete" class="stack" data-confirm="{{ _('Delete all your links and data in Secrets now?') }}">
       <input type="hidden" name="csrf" value="{{ csrf }}">
-      {{ field("current", _("Your password"), "password", "", errors.delete if errors else None, autocomplete="current-password") }}
-      <div><button class="btn danger" type="submit">{{ _("Delete my account") }}</button></div>
+      <input type="hidden" name="confirm" value="yes">
+      <div><button class="btn danger" type="submit">{{ _("Delete my data") }}</button></div>
     </form>
   </section>
 </div>
 {% endblock %}
+{% block scripts %}<script type="module" src="/static/js/confirm.js?v={{ version }}"></script>{% endblock %}

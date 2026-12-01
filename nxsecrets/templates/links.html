@@ -2,8 +2,8 @@
 {% block title %}{{ _("My links") }}{% endblock %}
 {% block content %}
 {% include "_icons.html" %}
-<div class="page-head">
-  <div><h1>{{ _("My links") }}</h1><p class="muted">{{ _("Status of everything you have shared. Secrets themselves are never visible here, not even to you.") }}</p></div>
+<div class="page-head with-action">
+  <div class="stack tight"><p class="eyebrow">Secrets · {{ _("Status") }}</p><h1>{{ _("My links") }}</h1><p class="muted">{{ _("Status of everything you have shared. Secrets themselves are never visible here, not even to you.") }}</p></div>
   <a class="btn" href="/"><svg aria-hidden="true"><use href="#i-link"/></svg> {{ _("New link") }}</a>
 </div>
 

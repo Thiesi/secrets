@@ -1,15 +1,14 @@
 """
-Periodic work, run by secrets-jobs.timer every 10 minutes (python -m nxsecrets.cli jobs):
+Periodic work, run by cron every 10 minutes (python -m nxsecrets.cli jobs):
 
 - end expired links (delete their ciphertext) and tell creators about links that expired unopened
 - delete metadata of links that ended more than `metadata_retention_days` ago
-- delete accounts that were never confirmed (after 7 days), stale sessions and tokens
-- yearly re-confirmation: ask by mail, disable accounts that don't confirm within the grace period
+- delete stale sessions and unfinished sign-ins
 """
 import logging
 from datetime import timedelta
 
-from . import auth, notify
+from . import notify
 from .api import end_link, event
 from .config import settings
 from .db import db
@@ -46,37 +45,13 @@ def purge(conn) -> dict:
     cutoff = iso(utcnow() - timedelta(days=settings.metadata_retention_days))
     counts = {
         "shares": conn.execute("DELETE FROM shares WHERE closed_at IS NOT NULL AND closed_at < ?", (cutoff,)).rowcount,
-        "unconfirmed_users": conn.execute("DELETE FROM users WHERE verified_at IS NULL AND created_at < ?",
-                                          (iso(utcnow() - timedelta(days=7)),)).rowcount,
         "sessions": conn.execute("DELETE FROM sessions WHERE expires_at < ?", (now_iso(),)).rowcount,
-        "tokens": conn.execute("DELETE FROM tokens WHERE expires_at < ? OR used_at IS NOT NULL", (iso(utcnow() - timedelta(days=1)),)).rowcount,
+        "logins": conn.execute("DELETE FROM logins WHERE expires_at < ?", (now_iso(),)).rowcount,
         "audit": conn.execute("DELETE FROM audit WHERE at < ?", (iso(utcnow() - timedelta(days=365)),)).rowcount,
     }
     # Safety net: no ciphertext may survive on a link that has ended.
     conn.execute("UPDATE links SET ciphertext = NULL, iv = NULL, salt = NULL WHERE state != 'active' AND ciphertext IS NOT NULL")
     return counts
-
-
-def reconfirm(conn) -> dict:
-    now = now_iso()
-    asked = disabled = 0
-    due = conn.execute("SELECT * FROM users WHERE verified_at IS NOT NULL AND disabled_at IS NULL AND confirmed_until < ? AND reconfirm_sent_at IS NULL",
-                       (now,)).fetchall()
-    for user in due:
-        deadline = iso(utcnow() + timedelta(days=settings.reconfirm_grace_days))
-        token = auth.issue_token(conn, user["id"], "reconfirm", settings.reconfirm_grace_days * 24)
-        notify.reconfirm(user["email"], user["name"], token, user["lang"] or "en", deadline)
-        conn.execute("UPDATE users SET reconfirm_sent_at = ? WHERE id = ?", (now, user["id"]))
-        asked += 1
-    cutoff = iso(utcnow() - timedelta(days=settings.reconfirm_grace_days))
-    stale = conn.execute("SELECT id, email FROM users WHERE disabled_at IS NULL AND reconfirm_sent_at IS NOT NULL AND reconfirm_sent_at < ? AND confirmed_until < ?",
-                         (cutoff, now)).fetchall()
-    for user in stale:
-        conn.execute("UPDATE users SET disabled_at = ?, disabled_reason = 'not re-confirmed' WHERE id = ?", (now, user["id"]))
-        conn.execute("DELETE FROM sessions WHERE user_id = ?", (user["id"],))
-        conn.execute("INSERT INTO audit (at, action, target, detail) VALUES (?, 'disabled', ?, 'not re-confirmed')", (now, user["email"]))
-        disabled += 1
-    return {"asked": asked, "disabled": disabled}
 
 
 def run_all() -> dict:
@@ -86,7 +61,5 @@ def run_all() -> dict:
         result["expiry_mails"] = notify_expired(conn)
     with db() as conn:
         result.update(purge(conn))
-    with db() as conn:
-        result.update(reconfirm(conn))
     logger.info("jobs: %s", result)
     return result

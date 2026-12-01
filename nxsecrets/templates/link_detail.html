@@ -2,9 +2,10 @@
 {% block title %}{{ share.label or _("Link details") }}{% endblock %}
 {% block content %}
 <a href="/links" class="small">← {{ _("My links") }}</a>
-<div class="page-head">
-  <div>
-    <h1>{{ share.label or _("without label") }}</h1>
+<div class="page-head with-action">
+  <div class="stack tight">
+    <p class="eyebrow">Secrets · {{ _("Link details") }}</p>
+    <h1 class="h1-label">{{ share.label or _("without label") }}</h1>
     <p class="muted">{{ kind }}{% if share.has_passphrase %} · {{ _("passphrase set") }}{% endif %}
       {% if links|length > 1 %} · {{ _("personal links for {n} recipients", n=links|length) if share.mode == "personal" else _("shared link") }}{% endif %}
       · <span class="pill {{ status_css }}">{{ status }}</span></p>
@@ -72,7 +73,7 @@
       <dt>{{ _("Expires") }}</dt><dd>{{ share.expires_at|localtime }}</dd>
       <dt>{{ _("Notifications") }}</dt><dd>{% if share.notify_open %}{{ _("on open") }}{% endif %}{% if share.notify_open and share.notify_expire %}, {% endif %}{% if share.notify_expire %}{{ _("on expiry") }}{% endif %}{% if not share.notify_open and not share.notify_expire %}{{ _("off") }}{% endif %}</dd>
     </dl>
-    <p class="xsmall muted">{{ _("We record the time, whether it was from the Charité/BIH network, and the browser type, never IP addresses. Kept for {n} days after the link ends.", n=settings.metadata_retention_days) }}</p>
+    <p class="xsmall muted">{{ _("We record the time and the browser type. Kept for {n} days after the link ends.", n=settings.metadata_retention_days) }}</p>
   </section>
 </div>
 {% endblock %}

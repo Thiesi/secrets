@@ -1,4 +1,4 @@
-"""The FastAPI application: uvicorn nxsecrets.app:app --uds /run/secrets/secrets.sock --no-proxy-headers"""
+"""The FastAPI application: uvicorn nxsecrets.app:app --host 127.0.0.1 --port PORT --proxy-headers --forwarded-allow-ips 127.0.0.1"""
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -13,7 +13,7 @@ from . import accounts, admin, api, links, pages
 from .config import settings
 from .db import migrate
 from .i18n import _
-from .web import GatewayOnly, Headers
+from .web import Headers
 
 logging.basicConfig(level=settings.log_level, format="%(levelname)s %(name)s: %(message)s")
 
@@ -26,9 +26,7 @@ async def lifespan(app: FastAPI):
 
 def create_app() -> FastAPI:
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-    # Starlette runs the last-added middleware first: the gateway check comes before everything else.
     app.add_middleware(Headers)
-    app.add_middleware(GatewayOnly)
     app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
     app.include_router(api.router)
     app.include_router(pages.router)

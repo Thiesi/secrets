@@ -21,21 +21,13 @@ MIGRATIONS: list[str] = [
     """
     CREATE TABLE users (
         id              INTEGER PRIMARY KEY,
-        email           TEXT NOT NULL UNIQUE,
+        sub             TEXT NOT NULL UNIQUE,    -- subject from the login service; stable per account
+        email           TEXT NOT NULL,           -- from the login service, refreshed at every sign-in
         name            TEXT NOT NULL,
-        password_hash   TEXT NOT NULL,
-        is_admin        INTEGER NOT NULL DEFAULT 0,
+        is_admin        INTEGER NOT NULL DEFAULT 0,  -- from the nx_services claim, refreshed at every sign-in
         lang            TEXT,
         created_at      TEXT NOT NULL,
-        verified_at     TEXT,
-        confirmed_until TEXT,
-        reconfirm_sent_at TEXT,
         last_login_at   TEXT,
-        failed_logins   INTEGER NOT NULL DEFAULT 0,
-        locked_until    TEXT,
-        totp_secret     TEXT,
-        totp_enabled    INTEGER NOT NULL DEFAULT 0,
-        totp_last_step  INTEGER,
         disabled_at     TEXT,
         disabled_reason TEXT
     );
@@ -43,26 +35,26 @@ MIGRATIONS: list[str] = [
     CREATE TABLE sessions (
         id_hash      TEXT PRIMARY KEY,
         user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-        stage        TEXT NOT NULL,              -- 'totp' (password ok, code pending) or 'full'
         created_at   TEXT NOT NULL,
         last_seen_at TEXT NOT NULL,
         expires_at   TEXT NOT NULL,
-        browser      TEXT
+        browser      TEXT,
+        id_token     TEXT                        -- hint for the login service's sign-out
     );
     CREATE INDEX sessions_user ON sessions(user_id);
 
-    CREATE TABLE tokens (
-        token_hash TEXT PRIMARY KEY,
-        user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-        purpose    TEXT NOT NULL,                -- verify | reset | reconfirm
-        created_at TEXT NOT NULL,
-        expires_at TEXT NOT NULL,
-        used_at    TEXT
+    CREATE TABLE logins (                        -- sign-ins in progress (state, nonce, PKCE verifier)
+        cookie_hash TEXT PRIMARY KEY,
+        state       TEXT NOT NULL,
+        nonce       TEXT NOT NULL,
+        verifier    TEXT NOT NULL,
+        next        TEXT NOT NULL,
+        expires_at  TEXT NOT NULL
     );
 
     CREATE TABLE shares (
         id             INTEGER PRIMARY KEY,
-        user_id        INTEGER REFERENCES users(id) ON DELETE CASCADE,  -- NULL: anonymous
+        user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
         label          TEXT,
         kind           TEXT,                     -- generator type, for the dashboard only
         mode           TEXT NOT NULL,            -- single | personal | shared
@@ -107,7 +99,6 @@ MIGRATIONS: list[str] = [
         link_id  TEXT,
         at       TEXT NOT NULL,
         type     TEXT NOT NULL,                  -- created mailed opened failed destroyed revoked expired extended
-        zone     TEXT,                           -- internal | external | NULL (unknown)
         browser  TEXT,
         detail   TEXT
     );

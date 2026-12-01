@@ -1,16 +1,16 @@
 // Link protocol v1. Everything runs here, in the browser.
 //
-//   link   = https://secrets.bihealth.org/s/<id>#<k1>      id: 16 random bytes, k1: 32 random bytes
+//   link   = https://secrets.networkxxiii.de/s/<id>#<k1>      id: 16 random bytes, k1: 32 random bytes
 //   ikm    = k1  or  k1 ‖ PBKDF2-SHA-256(passphrase, salt, 600 000)
-//   probe  = HKDF(k1,  "bih-secrets/v1/probe")   proves you hold the full link
-//   key    = HKDF(ikm, "bih-secrets/v1/key")     AES-256-GCM, AAD "bih-secrets/v1"
-//   auth   = HKDF(ikm, "bih-secrets/v1/auth")    proves the passphrase as well
+//   probe  = HKDF(k1,  "secrets/v1/probe")   proves you hold the full link
+//   key    = HKDF(ikm, "secrets/v1/key")     AES-256-GCM, AAD "secrets/v1"
+//   auth   = HKDF(ikm, "secrets/v1/auth")    proves the passphrase as well
 //
 // The server gets ciphertext, iv, salt and SHA-256 of probe and auth; never k1 or the passphrase.
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
-const AAD = enc.encode("bih-secrets/v1");
+const AAD = enc.encode("secrets/v1");
 export const KDF_ITERATIONS = 600_000;
 
 export const randomBytes = (n) => crypto.getRandomValues(new Uint8Array(n));
@@ -51,11 +51,11 @@ async function pbkdf2(passphrase, salt, iterations) {
 }
 
 async function aesKey(ikm, usage) {
-  const raw = await hkdf(ikm, "bih-secrets/v1/key");
+  const raw = await hkdf(ikm, "secrets/v1/key");
   return crypto.subtle.importKey("raw", raw, "AES-GCM", false, [usage]);
 }
 
-export const probeFor = (k1) => hkdf(k1, "bih-secrets/v1/probe");
+export const probeFor = (k1) => hkdf(k1, "secrets/v1/probe");
 
 /**
  * Encrypt one payload into `count` independent links (one per recipient).
@@ -84,7 +84,7 @@ export async function createLinks(payload, { passphrase = "", count = 1 } = {}) 
         salt: salt ? b64u(salt) : null,
         kdf_iter: salt ? KDF_ITERATIONS : null,
         probe_hash: b64u(await sha256(await probeFor(k1))),
-        auth_hash: b64u(await sha256(await hkdf(ikm, "bih-secrets/v1/auth"))),
+        auth_hash: b64u(await sha256(await hkdf(ikm, "secrets/v1/auth"))),
       },
     });
   }
@@ -96,7 +96,7 @@ export async function openerFor(k1Text, passphrase, salt, iterations) {
   const k1 = unb64u(k1Text);
   const ikm = salt ? concat(k1, await pbkdf2(passphrase, unb64u(salt), iterations)) : k1;
   return {
-    auth: b64u(await hkdf(ikm, "bih-secrets/v1/auth")),
+    auth: b64u(await hkdf(ikm, "secrets/v1/auth")),
     async decrypt(ciphertext, iv) {
       const key = await aesKey(ikm, "decrypt");
       const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64u(iv), additionalData: AAD }, key, unb64u(ciphertext));

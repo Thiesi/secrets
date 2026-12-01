@@ -1,9 +1,12 @@
 {% extends "base.html" %}
 {% block title %}So funktioniert's &amp; Sicherheit{% endblock %}
 {% block content %}
+<section class="page-head" aria-labelledby="title">
+  <p class="eyebrow">Secrets · Handbuch</p>
+  <h1 id="title">So funktioniert's &amp; Sicherheit</h1>
+  <p class="lead">Secrets ist der Dienst von NETWORK XXIII, mit dem du Passwörter und Schlüssel erzeugst und sicher weitergibst, genau einmal.</p>
+</section>
 <article class="prose">
-  <h1>So funktioniert's &amp; Sicherheit</h1>
-  <p class="muted">BIH Secrets ist ein Dienst von IDEA, mit dem du Passwörter und Schlüssel erzeugst und sicher weitergibst, genau einmal.</p>
 
   <h2>Erzeugen</h2>
   <p>Alle Generatoren laufen in deinem Browser und nutzen dessen kryptografischen Zufallsgenerator (<code>crypto.getRandomValues</code>). Was du erzeugst, wird nur dann an unseren Server geschickt, wenn du einen Einmal-Link erstellst.</p>
@@ -22,25 +25,26 @@
 
   <h2>Was wir speichern</h2>
   <ul>
-    <li><b>Verschlüsselte Geheimnisse</b>, bis sie geöffnet werden, ablaufen oder widerrufen werden. Entschlüsseln können wir sie nicht.</li>
-    <li><b>Konten:</b> Name, dienstliche E-Mail-Adresse, Passwort-Hash (Argon2id), optional der Schlüssel für die Zwei-Faktor-Anmeldung.</li>
-    <li><b>Verlauf eines Links</b>, sichtbar für die Person, die ihn erstellt hat: wann er erstellt, verschickt und geöffnet wurde, ob aus dem Charité-/BIH-Netz oder von außerhalb, und die Browserart. <b>Keine IP-Adressen.</b> Dieser Verlauf wird {{ settings.metadata_retention_days }} Tage nach dem Ende des Links gelöscht.</li>
-    <li>Der Webserver protokolliert Anfragen (mit IP-Adressen) 14 Tage lang für Betrieb und Sicherheit. Diese Protokolle enthalten nie Geheimnisse oder Schlüssel.</li>
+    <li><b>Verschlüsselte Geheimnisse</b>, bis sie geöffnet werden, ablaufen oder widerrufen werden. Entschlüsseln können wir sie nicht, und sie landen nie in einer Datensicherung.</li>
+    <li><b>Dein Konto in Secrets:</b> die Kontokennung, Adresse und den Namen, die die Anmeldung von NETWORK XXIII weitergibt, deine Sprache und deine Sitzungen mit der Browserart.</li>
+    <li><b>Verlauf eines Links</b>, sichtbar für die Person, die ihn erstellt hat: wann er erstellt, verschickt und geöffnet wurde, die Adresse der Empfänger:in, wenn er per Mail ging, und die Browserart. Dieser Verlauf wird {{ settings.metadata_retention_days }} Tage nach dem Ende des Links gelöscht.</li>
+    <li>Die nächtlichen verschlüsselten Datensicherungen enthalten Konten und Verläufe, nie die verschlüsselten Geheimnisse, und werden bis zu 14 Monate aufbewahrt.</li>
+    <li>Der Webserver protokolliert Anfragen mit IP-Adressen für Betrieb und Sicherheit, etwa fünf Wochen lang. Diese Protokolle enthalten nie Geheimnisse oder Schlüssel.</li>
   </ul>
-  <p>Mehr in der <a href="{{ settings.privacy_url }}">Datenschutzerklärung des BIH</a>.</p>
+  <p>Mehr in der <a href="{{ settings.station }}/datenschutz/">Datenschutzerklärung von NETWORK XXIII</a>.</p>
 
   <h2>Wer es nutzen kann</h2>
   <ul>
-    <li>Erzeugen und Kopieren: alle.</li>
-    <li>Einmal-Links ohne Konto: aus dem Charité-/BIH-Netz und per VPN; ein Aufruf, höchstens {{ settings.anon_max_hours // 24 }} Tage.</li>
-    <li>Konten: Mitarbeitende mit einer Adresse bei bih-charite.de, charite.de, cfm-charite.de oder dhzc-charite.de. Das Konto funktioniert erst nach Bestätigung der Adresse und wird einmal im Jahr neu bestätigt.</li>
+    <li>Erzeugen und Kopieren: alle, ohne Konto.</li>
+    <li>Einmal-Links: Konten von NETWORK XXIII mit Zugang zu Secrets. Du meldest dich über die Anmeldung der Station an, mit deren Zwei-Schritt-Anmeldung. Zugang gibt es auf Anfrage: <a href="mailto:{{ settings.contact_email }}">{{ settings.contact_email }}</a>.</li>
+    <li>Links gelten bis zu {{ settings.user_max_hours // 24 }} Tage und lassen sich bis zu {{ settings.user_max_views }}-mal öffnen; bis zu {{ settings.max_recipients }} Empfänger:innen pro Stunde.</li>
   </ul>
 
   <h2>Tipps</h2>
   <ul>
     <li>Speichere ein erhaltenes Geheimnis gleich in einem Passwortmanager und ändere Initialpasswörter bei der ersten Anmeldung.</li>
     <li>Wenn ein Link meldet, er sei schon geöffnet worden, und du warst es nicht: Sag sofort der absendenden Person Bescheid.</li>
-    <li>BIH Secrets fragt nie nach deinem Charité- oder BIH-Passwort.</li>
+    <li>Secrets fragt nie nach deinem NETWORK-XXIII-Passwort. Die Anmeldung läuft immer über login.NetWorkXXIII.de.</li>
   </ul>
 
   <h2>Quellen</h2>

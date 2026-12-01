@@ -1,58 +1,66 @@
 <!doctype html>
-<html lang="{{ lang }}">
+<html lang="{{ lang }}" data-skin="raza">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#003754">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
 <meta name="robots" content="noindex, nofollow">
 <meta name="csrf-token" content="{{ csrf }}">
-<title>{% block title %}{{ _("Generate and share secrets") }}{% endblock %} · BIH Secrets</title>
+<title>{% block title %}{{ _("Passwords & one-time links") }}{% endblock %} · Secrets · NETWORK XXIII</title>
 <link rel="icon" href="/static/img/secrets-mark.svg" type="image/svg+xml">
+<link rel="preload" href="/static/fonts/outfit-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/css/app.css?v={{ version }}">
 </head>
 <body>
 <a class="skip" href="#main">{{ _("Skip to content") }}</a>
 
-{% block topbar %}
-<header class="topbar">
-  <a class="brand" href="/">
-    <img class="brand-mark" src="/static/img/secrets-mark.svg" alt=""><span class="app">Secrets</span>
-  </a>
-  <nav class="topnav" aria-label="{{ _('Main') }}">
-    {% if user %}
-      <a href="/" {% if nav == "generate" %}class="current" aria-current="page"{% endif %}>{{ _("Generate & share") }}</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="{{ settings.station }}/" aria-label="{{ _('NETWORK XXIII home') }}">
+      <img src="/static/img/networkxxiii-landscape.svg" alt="NETWORK XXIII" width="150" height="48">
+    </a>
+    {% block nav %}
+    <nav class="main" aria-label="{{ _('Secrets') }}">
+      <a href="/" {% if nav == "generate" %}class="current" aria-current="page"{% endif %}>{{ _("Generate") }}</a>
+      {% if user %}
       <a href="/links" {% if nav == "links" %}class="current" aria-current="page"{% endif %}>{{ _("My links") }}</a>
       {% if user.is_admin %}<a href="/admin" {% if nav == "admin" %}class="current" aria-current="page"{% endif %}>{{ _("Admin") }}</a>{% endif %}
-    {% else %}
-      <a href="/" {% if nav == "generate" %}class="current" aria-current="page"{% endif %}>{{ _("Generate") }}</a>
-    {% endif %}
-    <a href="/how" {% if nav == "how" %}class="current" aria-current="page"{% endif %}>{{ _("How it works") }}</a>
-    <span class="lang">
-      {% if lang == "en" %}<b>EN</b> · <a href="/lang/de?next={{ request.url.path }}" lang="de" hreflang="de">DE</a>
-      {% else %}<a href="/lang/en?next={{ request.url.path }}" lang="en" hreflang="en">EN</a> · <b>DE</b>{% endif %}
-    </span>
-    {% if user %}
-      <a class="who" href="/account" title="{{ _('Account') }}"><span class="avatar" aria-hidden="true">{{ user.initials }}</span> {{ user.email }}</a>
-      <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn-top" type="submit">{{ _("Sign out") }}</button></form>
-    {% else %}
-      <a class="btn-top" href="/login">{{ _("Sign in") }}</a>
-    {% endif %}
-  </nav>
+      {% endif %}
+      <a href="/how" {% if nav == "how" %}class="current" aria-current="page"{% endif %}>{{ _("How it works") }}</a>
+    </nav>
+    {% endblock %}
+    <div class="top-tools">
+      {% block lang %}
+      <span class="lang">
+        {% if lang == "en" %}<b>EN</b> · <a href="/lang/de?next={{ request.url.path }}" lang="de" hreflang="de">DE</a>
+        {% else %}<a href="/lang/en?next={{ request.url.path }}" lang="en" hreflang="en">EN</a> · <b>DE</b>{% endif %}
+      </span>
+      {% endblock %}
+      {% block account %}
+      {% if user %}
+        <a class="who" href="/account" title="{{ _('Account') }}">{{ user.email }}</a>
+        <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn-top" type="submit">{{ _("Sign out") }}</button></form>
+      {% else %}
+        <a class="btn-top" href="/login{% if request.url.path != '/' %}?next={{ request.url.path }}{% endif %}">{{ _("Sign in") }}</a>
+      {% endif %}
+      {% endblock %}
+      <a class="btn-top" href="{{ settings.station }}/#guide">{{ _("Programme") }}</a>
+    </div>
+  </div>
 </header>
-{% endblock %}
 
-<main id="main" class="page{% block page_class %}{% endblock %}">
+<main id="main" class="page wrap{% block page_class %}{% endblock %}">
 {% for kind, text in flashes %}<div class="notice {{ kind }}" role="status">{{ text }}</div>{% endfor %}
 {% block content %}{% endblock %}
 </main>
 
 <footer class="foot">
-  <span class="grow">secrets.bihealth.org · {{ _("a service of IDEA") }}</span>
-  <a href="/how">{{ _("How it works & security") }}</a>
-  <a href="{{ settings.privacy_url }}" rel="noopener">{{ _("Privacy") }}</a>
-  <a href="{{ settings.accessibility_url }}" rel="noopener">{{ _("Accessibility") }}</a>
-  <a href="{{ settings.imprint_url }}" rel="noopener">{{ _("Imprint") }}</a>
-  <a href="mailto:{{ settings.contact_email }}">{{ _("Contact IDEA") }}</a>
+  <div class="wrap">
+    <div class="fine">
+      <span>{{ _("Part of") }} <a href="{{ settings.station }}/">NETWORK XXIII</a>{% if settings.channel %} · {{ settings.channel }}{% endif %} · <a href="/how">{{ _("How it works & security") }}</a></span>
+      <span><a href="{{ settings.station }}/impressum/" lang="de">Impressum</a> · <a href="{{ settings.station }}/datenschutz/" lang="de">Datenschutz</a> · <a href="{{ settings.station }}/imprint/" lang="en">Legal notice</a> · <a href="{{ settings.station }}/privacy/" lang="en">Privacy</a></span>
+    </div>
+  </div>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>

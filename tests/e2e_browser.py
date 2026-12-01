@@ -4,7 +4,8 @@ End-to-end check in a real browser (headless Edge/Chrome via the DevTools protoc
     uvicorn nxsecrets.app:app --port 8000      (with .env.dev)
     python tests/e2e_browser.py [browser]
 
-1. Generator page: pick "Passphrase", create an anonymous one-time link with a passphrase.
+1. Sign in through the development stand-in for the login service (a real form post), pick "Passphrase",
+   create a one-time link with a passphrase.
 2. Open the link in a fresh browser context: wrong passphrase -> error, right one -> the same secret.
 3. Open it again -> "no longer available". Also fails on any JavaScript error or CSP violation.
 """
@@ -82,8 +83,11 @@ async def run() -> int:
         ok &= bool(cond)
 
     sender = await new_page()
-    await sender.goto(BASE + "/")
-    await sender.wait("!document.querySelector('#anon-allowed').hidden")          # eligibility probe answered 204
+    await sender.goto(BASE + "/login")
+    # A real form post: regression for "Origin: null" refused at the first go-live.
+    await sender.js("document.querySelector('form[action=\"/login/dev\"]').submit()")
+    await sender.wait("location.pathname === '/' && !!document.querySelector('#share-form[data-mode=user]')", timeout=30)
+    check("signed in (form post, real browser)", await sender.js("!!document.querySelector('form[action=\"/logout\"]')"))
     await sender.js("document.querySelector('[data-gen=passphrase]').click()")
     await sender.wait("document.querySelector('#gen-title').textContent === 'Passphrase' && document.querySelector('#out').textContent.includes('-')")
     secret = await sender.js("document.querySelector('#out').textContent")
@@ -91,7 +95,7 @@ async def run() -> int:
     parts = [w.rstrip("0123456789").lower() for w in secret.split("-")]
     check("passphrase generated from the EFF list", len(secret) > 15 and sum(p in words for p in parts) >= 4)
     await sender.js("document.querySelector('#share-form [name=passphrase]').value = 'korrekt pferd'")
-    await sender.js("document.querySelector('#share-form button[type=submit]').click()")
+    await sender.js("document.querySelector('#share-form button[value=link]').click()")
     await sender.wait("!document.querySelector('#result').hidden", timeout=60)   # PBKDF2 600k runs here
     url = await sender.js("document.querySelector('#result-links code').textContent")
     check("link has id and key", "/s/" in url and "#" in url and len(url.split("#")[1]) == 43)
@@ -118,15 +122,6 @@ async def run() -> int:
     await again.goto(url)
     await again.wait("!document.querySelector('#state-gone').hidden")
     check("second visit: no longer available", "no longer available" in await again.js("document.querySelector('#gone-title').textContent"))
-    # A real form post (registration): regression for "Origin: null" refused at go-live.
-    form = await new_page()
-    await form.goto(BASE + "/register")
-    await form.js("""(() => { const f = document.querySelector('form[action="/register"]');
-        f.email.value = 'e2e.test' + Date.now() + '@charite.de'; f.name.value = 'E2E Test';
-        f.password.value = 'lange-sichere-passphrase-42'; f.submit(); })()""")
-    await form.wait("location.pathname === '/login' || document.title.includes('Error') || document.body.innerText.includes('didn')", timeout=30)
-    check("registration form is accepted (form post, real browser)", await form.js("location.search.includes('done=registered')"))
-    await form.ws.close()
     for p in (sender, recipient, again):
         await p.ws.close()
     if not ok:

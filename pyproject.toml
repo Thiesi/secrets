@@ -1,16 +1,14 @@
 [project]
 name = "nxsecrets"
-version = "0.1.0"
-description = "secrets.bihealth.org: generate passwords and keys, share them via zero-knowledge one-time links"
+version = "1.0.0"
+description = "Secrets (NETWORK XXIII): generate passwords and keys, share them via zero-knowledge one-time links"
 requires-python = ">=3.10"
 dependencies = [
   "fastapi>=0.115",
-  "uvicorn[standard]>=0.30",
+  "uvicorn>=0.30",   # plain: the [standard] extras need C/Rust builds, and there are no NetBSD wheels
   "jinja2>=3.1.4",
   "python-multipart>=0.0.9",
-  "argon2-cffi>=23.1",
   "pydantic-settings>=2.4",
-  "segno>=1.6",
 ]
 
 [project.optional-dependencies]
@@ -27,7 +25,7 @@ include = ["nxsecrets*"]
 namespaces = true
 
 [tool.setuptools.package-data]
-"*" = ["*.html", "*.css", "*.js", "*.svg", "*.txt", "*.json"]
+"*" = ["*.html", "*.css", "*.js", "*.svg", "*.txt", "*.json", "*.woff2"]
 
 [tool.ruff]
 line-length = 120

@@ -1,5 +1,5 @@
 // Recipient page. Loading it reveals nothing; "Reveal" fetches and decrypts the secret here.
-import { $, t, colorize, copyText, spellHTML, postJSON, onInternalNetwork, formatDate } from "./common.js";
+import { $, t, colorize, copyText, spellHTML, postJSON, formatDate } from "./common.js";
 import { b64u, unb64u, probeFor, openerFor } from "./crypto.js";
 
 const id = location.pathname.split("/").pop();
@@ -68,13 +68,8 @@ $("#reveal-form").addEventListener("submit", async (e) => {
   const button = form.querySelector("button[type=submit]");
   button.disabled = true;
   try {
-    const [opener, internal] = await Promise.all([
-      openerFor(k1, passphrase, info.salt, info.kdf_iter),
-      onInternalNetwork(),
-    ]);
-    const res = await postJSON(`/api/s/${id}/reveal`, {
-      probe, auth: opener.auth, zone: internal === null ? null : internal ? "internal" : "external",
-    });
+    const opener = await openerFor(k1, passphrase, info.salt, info.kdf_iter);
+    const res = await postJSON(`/api/s/${id}/reveal`, { probe, auth: opener.auth });
     const payload = await opener.decrypt(res.ciphertext, res.iv);
     secret = String(payload.s ?? "");
     revealed(payload, res);

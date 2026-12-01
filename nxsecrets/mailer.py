@@ -1,9 +1,9 @@
 """
-Outgoing mail, via the local Postfix (which relays to smtp-out-sv.charite.de).
+Outgoing mail. On Roanoke through the local sendmail (Postfix, send-only, relaying to
+Mail.NetWorkXXIII.de, which signs with DKIM); SMTP is the alternative transport.
 
-Inside ``with db()`` messages are only queued and go out after the commit,
-over one SMTP connection per batch (pattern from BIHshare). Outside a
-transaction ``send()`` delivers at once.
+Inside ``with db()`` messages are only queued and go out after the commit, so a
+rolled-back action never sends mail. Outside a transaction ``send()`` delivers at once.
 
 Mails never contain a secret. A mail with a one-time link contains the link,
 which the browser handed over for this purpose only; it is not stored or logged.
@@ -11,6 +11,7 @@ which the browser handed over for this purpose only; it is not stored or logged.
 import contextvars
 import logging
 import smtplib
+import subprocess  # noqa: S404
 from email.headerregistry import Address
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid
@@ -51,7 +52,7 @@ def build(to_addr: str, subject: str, body: str, *, sender_name: str | None = No
 def send(to_addr: str, subject: str, body: str, *, link_mail: bool = False, **kw) -> None:
     """
     link_mail: a mail with a one-time link to a recipient (any address, possibly external). Only these are
-    switched off by SECRETS_MAIL_ENABLED=false; account mails go to registered work addresses and always go out.
+    switched off by SECRETS_MAIL_ENABLED=false; notifications to account holders always go out.
     """
     msg = build(to_addr, subject, body, **kw)
     msg.link_mail = link_mail   # plain attribute, not a header
@@ -84,6 +85,8 @@ def deliver(messages: list[EmailMessage], force: bool = False) -> tuple[int, int
         return 0, 0
     if not messages:
         return 0, 0
+    if settings.mail_transport == "sendmail":
+        return _via_sendmail(messages)
     sent = failed = 0
     smtp = None
     for msg in messages:
@@ -111,4 +114,24 @@ def deliver(messages: list[EmailMessage], force: bool = False) -> tuple[int, int
             smtp.quit()
         except Exception:  # noqa: BLE001, S110
             pass
+    return sent, failed
+
+
+def _via_sendmail(messages: list[EmailMessage]) -> tuple[int, int]:
+    """One sendmail call per message; the local MTA queues and retries."""
+    sent = failed = 0
+    for msg in messages:
+        try:
+            proc = subprocess.run(  # noqa: S603
+                [settings.sendmail_path, "-t", "-i", "-f", settings.mail_from_address],
+                input=msg.as_bytes(), capture_output=True, timeout=settings.smtp_timeout, check=False,
+            )
+            if proc.returncode == 0:
+                sent += 1
+                continue
+            logger.error("sendmail exited with %s for %s (%r): %s", proc.returncode, msg["To"], str(msg["Subject"]),
+                         proc.stderr.decode(errors="replace")[:500])
+        except (OSError, subprocess.SubprocessError):
+            logger.exception("Could not run sendmail for %s (%r)", msg["To"], str(msg["Subject"]))
+        failed += 1
     return sent, failed

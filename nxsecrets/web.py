@@ -1,8 +1,7 @@
 """
-Request plumbing shared by all routes: the gateway check, security headers,
-CSRF, client IP, language, templates.
+Request plumbing shared by all routes: security headers, CSRF, client IP,
+language, templates.
 """
-import ipaddress
 import logging
 import re
 import secrets
@@ -12,7 +11,7 @@ from urllib.parse import urlsplit
 from fastapi import HTTPException, Request
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import PlainTextResponse, Response
+from starlette.responses import Response
 
 from . import i18n
 from .config import settings
@@ -59,49 +58,8 @@ SECURITY_HEADERS = {
     "Cross-Origin-Resource-Policy": "same-origin",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
     "Strict-Transport-Security": "max-age=63072000",
+    "X-Robots-Tag": "noindex, nofollow",
 }
-
-
-def _is_local(host: str | None) -> bool:
-    """Loopback address or unix socket (no address)."""
-    if not host:
-        return True
-    try:
-        return ipaddress.ip_address(host).is_loopback
-    except ValueError:
-        return False
-
-
-def _forwarded(request: Request) -> list[str]:
-    return [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
-
-
-def came_via_gateway(request: Request) -> bool:
-    peer = request.client.host if request.client else None
-    if settings.behind_local_proxy:
-        # web01: b-gw -> local Apache -> unix socket (0660, only Apache can connect). web01's Apache sets
-        # X-Secrets-Peer to the real TCP peer (%{CONN_REMOTE_ADDR}, which mod_remoteip doesn't rewrite) and
-        # overwrites anything a client sent. Anyone reaching web01 directly shows up with their own address.
-        return _is_local(peer) and request.headers.get(settings.peer_header, "").strip() in settings.proxies
-    return peer in settings.proxies
-
-
-class GatewayOnly(BaseHTTPMiddleware):
-    """
-    Only requests that came through b-gw are served; b-gw enforces the network rules for /api/anon/.
-    Local requests without a forwarding chain are allowed for /healthz only, so a misconfigured proxy
-    fails closed instead of opening a way around b-gw.
-    Note: run uvicorn with --no-proxy-headers; this check reads the raw peer and header itself.
-    """
-
-    async def dispatch(self, request: Request, call_next):
-        if not settings.dev_mode and not came_via_gateway(request):
-            peer = request.client.host if request.client else "unix socket"
-            local_health = request.url.path == "/healthz" and _is_local(request.client.host if request.client else None)
-            if not local_health:
-                logger.warning("Refused request not routed via the gateway (peer %s, path %s)", peer, request.url.path)
-                return PlainTextResponse("Forbidden", status_code=403)
-        return await call_next(request)
 
 
 class Headers(BaseHTTPMiddleware):
@@ -136,23 +94,11 @@ class Headers(BaseHTTPMiddleware):
 
 def client_ip(request: Request) -> str:
     """
-    The visitor's address, for rate limits only.
-    Behind web01's Apache: X-Secrets-Client, which Apache sets from %{REMOTE_ADDR} (mod_remoteip has already
-    replaced it with the client address b-gw recorded). Without a local proxy: the last X-Forwarded-For entry,
-    the one b-gw added. Entries further left were sent by the client and are never used.
+    The visitor's address, for rate limits only. On Roanoke, uvicorn runs with --proxy-headers
+    --forwarded-allow-ips 127.0.0.1, so this is the address Apache put into X-Forwarded-For (Apache drops
+    whatever the client sent there). Nothing else in the app reads forwarding headers.
     """
-    hops = _forwarded(request)
-    peer = request.client.host if request.client else ""
-    if settings.behind_local_proxy:
-        if came_via_gateway(request):
-            client = request.headers.get(settings.client_header, "").strip() or (hops[-1] if hops else "")
-            # b-gw always adds X-Forwarded-For; if it didn't, the "client" would be b-gw itself.
-            return "unknown" if not client or client in settings.proxies else client
-    elif peer in settings.proxies and hops:
-        return hops[-1]
-    if settings.dev_mode and hops:
-        return hops[-1]
-    return peer or "?"
+    return request.client.host if request.client else "?"
 
 
 def check_origin(request: Request) -> None:
