@@ -17,7 +17,7 @@ from starlette.responses import PlainTextResponse, Response
 from . import i18n
 from .config import settings
 
-logger = logging.getLogger("bihsecrets.web")
+logger = logging.getLogger("nxsecrets.web")
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 templates.env.globals["_"] = i18n.gettext
 

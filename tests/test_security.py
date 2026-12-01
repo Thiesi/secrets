@@ -1,7 +1,7 @@
 """Gateway check, client IP, CSRF/Origin, headers."""
 from fastapi.testclient import TestClient
 
-from bihsecrets.app import app
+from nxsecrets.app import app
 from client_crypto import create_link
 from conftest import GATEWAY, Client
 
@@ -33,7 +33,7 @@ def test_requests_not_via_gateway_are_refused():
 def test_client_ip_comes_from_web01s_header():
     from starlette.requests import Request
 
-    from bihsecrets.web import client_ip
+    from nxsecrets.web import client_ip
 
     def req(**h):
         headers = [(k.replace("_", "-").lower().encode(), v.encode()) for k, v in h.items()]
@@ -97,7 +97,7 @@ def test_templates_have_no_inline_styles_or_scripts():
     import pathlib
     import re
 
-    for path in pathlib.Path("bihsecrets/templates").glob("*.html"):
+    for path in pathlib.Path("nxsecrets/templates").glob("*.html"):
         text = path.read_text(encoding="utf-8")
         assert not re.search(r"\sstyle=", text), path
         assert not re.search(r"\son[a-z]+=", text), path

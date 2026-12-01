@@ -1,16 +1,16 @@
 """
 Command line for operators (run as the service user, with the .env loaded):
 
-    python -m bihsecrets.cli migrate                 create or update the database
-    python -m bihsecrets.cli jobs                    periodic work (secrets-jobs.timer)
-    python -m bihsecrets.cli make-admin EMAIL        grant the admin role (the account must exist)
-    python -m bihsecrets.cli revoke-admin EMAIL
-    python -m bihsecrets.cli confirm EMAIL           mark the address as confirmed without the mail link
-    python -m bihsecrets.cli disable EMAIL [REASON]  disable an account and end its sessions
-    python -m bihsecrets.cli enable EMAIL
-    python -m bihsecrets.cli test-mail TO            send a test mail through the configured SMTP server
+    python -m nxsecrets.cli migrate                 create or update the database
+    python -m nxsecrets.cli jobs                    periodic work (secrets-jobs.timer)
+    python -m nxsecrets.cli make-admin EMAIL        grant the admin role (the account must exist)
+    python -m nxsecrets.cli revoke-admin EMAIL
+    python -m nxsecrets.cli confirm EMAIL           mark the address as confirmed without the mail link
+    python -m nxsecrets.cli disable EMAIL [REASON]  disable an account and end its sessions
+    python -m nxsecrets.cli enable EMAIL
+    python -m nxsecrets.cli test-mail TO            send a test mail through the configured SMTP server
                                                      (also while SECRETS_MAIL_ENABLED=false)
-    python -m bihsecrets.cli stats                   counts, no personal data
+    python -m nxsecrets.cli stats                   counts, no personal data
 """
 import json
 import logging

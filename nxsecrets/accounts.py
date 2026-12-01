@@ -20,7 +20,7 @@ from .pages import page_user, render
 from .util import iso, now_iso, parse_iso, utcnow
 from .web import SESSION_COOKIE, browser_family, check_csrf, client_ip
 
-logger = logging.getLogger("bihsecrets.accounts")
+logger = logging.getLogger("nxsecrets.accounts")
 router = APIRouter()
 
 MAX_FAILED_LOGINS = 5

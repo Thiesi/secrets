@@ -9,7 +9,7 @@ import pathlib
 import re
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent / "bihsecrets"
+ROOT = pathlib.Path(__file__).resolve().parent.parent / "nxsecrets"
 PATTERNS = [
     # _("..."), gettext("...", lang) and t("...") with single or double quotes; Python/JS escapes are kept as written.
     re.compile(r'''(?:(?<![\w.])|(?<=i18n\.))(?:_|gettext|t)\(\s*"((?:[^"\\]|\\.)*)"'''),

@@ -1,6 +1,6 @@
 """Operator CLI and the mail switch."""
-from bihsecrets import cli, mailer
-from bihsecrets.config import settings
+from nxsecrets import cli, mailer
+from nxsecrets.config import settings
 
 
 class FakeSMTP:
@@ -62,7 +62,7 @@ def test_admin_can_confirm_manually(client, outbox):
 
 def test_recipient_mail_format():
     """Regression (27 Nov): no quoted-printable soft breaks (lost space before the URL); English pointer first."""
-    from bihsecrets import notify
+    from nxsecrets import notify
     sent = []
     orig_send = mailer.send
 

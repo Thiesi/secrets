@@ -1,4 +1,4 @@
-"""The FastAPI application: uvicorn bihsecrets.app:app --uds /run/secrets/secrets.sock --no-proxy-headers"""
+"""The FastAPI application: uvicorn nxsecrets.app:app --uds /run/secrets/secrets.sock --no-proxy-headers"""
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path

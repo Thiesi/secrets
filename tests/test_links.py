@@ -1,5 +1,5 @@
 """One-time links: create, info, reveal, burn, passphrase, limits, expiry."""
-from bihsecrets.util import iso, utcnow
+from nxsecrets.util import iso, utcnow
 from client_crypto import auth, create_link, decrypt, probe
 from conftest import query
 
@@ -96,7 +96,7 @@ def test_anon_rate_limit(client):
 
 def test_expired_link_is_wiped_on_access(client):
     link = anon_create(client)
-    from bihsecrets.db import connect
+    from nxsecrets.db import connect
     conn = connect()
     conn.execute("UPDATE links SET expires_at = ?", (iso(utcnow().replace(year=2020)),))
     conn.close()

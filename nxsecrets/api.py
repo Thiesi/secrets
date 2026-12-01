@@ -27,7 +27,7 @@ from .i18n import _
 from .util import LINK_ID_RE, b64u_decode, b64u_encode, hkdf, in_hours, now_iso, parse_iso, same, sha256, utcnow
 from .web import browser_family, check_csrf_header, client_ip
 
-logger = logging.getLogger("bihsecrets.api")
+logger = logging.getLogger("nxsecrets.api")
 router = APIRouter()
 
 PROBE_INFO = b"bih-secrets/v1/probe"

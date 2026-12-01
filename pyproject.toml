@@ -1,5 +1,5 @@
 [project]
-name = "bihsecrets"
+name = "nxsecrets"
 version = "0.1.0"
 description = "secrets.bihealth.org: generate passwords and keys, share them via zero-knowledge one-time links"
 requires-python = ">=3.10"
@@ -23,7 +23,7 @@ build-backend = "setuptools.build_meta"
 # Data directories (templates, static, locales) are found as namespace packages, so setuptools ships them
 # without "absent from the packages configuration" warnings.
 [tool.setuptools.packages.find]
-include = ["bihsecrets*"]
+include = ["nxsecrets*"]
 namespaces = true
 
 [tool.setuptools.package-data]

@@ -5,7 +5,7 @@ proxy, as on web01), secure cookies over https://testserver, mail captured.
 import os
 import tempfile
 
-_tmp = tempfile.mkdtemp(prefix="bihsecrets-test-")
+_tmp = tempfile.mkdtemp(prefix="nxsecrets-test-")
 os.environ.update({
     "SECRETS_DB_PATH": os.path.join(_tmp, "test.db"),
     "SECRETS_BASE_URL": "https://testserver",
@@ -19,9 +19,9 @@ os.environ.update({
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from bihsecrets import mailer, throttle  # noqa: E402
-from bihsecrets.app import app  # noqa: E402
-from bihsecrets.db import connect, migrate  # noqa: E402
+from nxsecrets import mailer, throttle  # noqa: E402
+from nxsecrets.app import app  # noqa: E402
+from nxsecrets.db import connect, migrate  # noqa: E402
 
 GATEWAY = "193.175.174.20"
 VISITOR = "10.32.1.2"

@@ -6,7 +6,7 @@ import unicodedata
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from bihsecrets.util import b64u_decode, b64u_encode, hkdf
+from nxsecrets.util import b64u_decode, b64u_encode, hkdf
 
 AAD = b"bih-secrets/v1"
 TEST_ITERATIONS = 100_000   # the minimum the server accepts; the browser uses 600 000

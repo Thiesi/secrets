@@ -2,7 +2,7 @@
 import re
 import time
 
-from bihsecrets import auth
+from nxsecrets import auth
 from client_crypto import auth as link_auth
 from client_crypto import create_link, decrypt, probe
 from conftest import Client, query

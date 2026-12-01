@@ -1,9 +1,9 @@
 """Dashboard, revoke/extend, and the periodic jobs."""
 from datetime import timedelta
 
-from bihsecrets import jobs
-from bihsecrets.db import connect
-from bihsecrets.util import iso, utcnow
+from nxsecrets import jobs
+from nxsecrets.db import connect
+from nxsecrets.util import iso, utcnow
 from client_crypto import auth, create_link, probe
 from conftest import Client, query
 from test_accounts import form, register
@@ -57,7 +57,7 @@ def test_extend_is_capped_at_the_maximum(client, outbox):
     share_id, _ = share(client, hours=24 * 29)
     form(client, f"/links/{share_id}/extend", {"hours": "168"})
     row = query("SELECT created_at, expires_at FROM shares")[0]
-    from bihsecrets.util import parse_iso
+    from nxsecrets.util import parse_iso
     assert parse_iso(row["expires_at"]) - parse_iso(row["created_at"]) <= timedelta(days=30, seconds=5)
 
 

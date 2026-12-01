@@ -21,7 +21,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 sys.path.insert(0, str(pathlib.Path(__file__).parent.parent))
 from client_crypto import auth, create_link, decrypt, probe  # noqa: E402
 
-from bihsecrets.util import b64u_decode, hkdf  # noqa: E402
+from nxsecrets.util import b64u_decode, hkdf  # noqa: E402
 
 ROOT = pathlib.Path(__file__).parent.parent
 BROWSER = sys.argv[1] if len(sys.argv) > 1 else r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
@@ -49,7 +49,7 @@ def main() -> int:
     vector = dict(link["body"], k1=link["k1"], passphrase="korrekt pferd")
 
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="interop-"))
-    shutil.copy(ROOT / "bihsecrets/static/js/crypto.js", tmp / "crypto.js")
+    shutil.copy(ROOT / "nxsecrets/static/js/crypto.js", tmp / "crypto.js")
     (tmp / "vector.json").write_text(json.dumps(vector), encoding="utf-8")
     (tmp / "index.html").write_text(PAGE, encoding="utf-8")
 

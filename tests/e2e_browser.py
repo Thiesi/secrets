@@ -1,7 +1,7 @@
 """
 End-to-end check in a real browser (headless Edge/Chrome via the DevTools protocol), against a running dev server:
 
-    uvicorn bihsecrets.app:app --port 8000      (with .env.dev)
+    uvicorn nxsecrets.app:app --port 8000      (with .env.dev)
     python tests/e2e_browser.py [browser]
 
 1. Generator page: pick "Passphrase", create an anonymous one-time link with a passphrase.

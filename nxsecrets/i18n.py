@@ -12,7 +12,7 @@ from functools import lru_cache
 from pathlib import Path
 
 LANGS = ("en", "de")
-current: contextvars.ContextVar[str] = contextvars.ContextVar("bihsecrets_lang", default="en")
+current: contextvars.ContextVar[str] = contextvars.ContextVar("nxsecrets_lang", default="en")
 
 
 @lru_cache

@@ -6,7 +6,7 @@ from test_links import anon_create
 
 
 def make_admin(email="a.mueller@bih-charite.de"):
-    from bihsecrets.cli import main
+    from nxsecrets.cli import main
     assert main(["make-admin", email]) == 0
 
 

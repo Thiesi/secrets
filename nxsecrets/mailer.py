@@ -17,8 +17,8 @@ from email.utils import formatdate, make_msgid
 
 from .config import settings
 
-logger = logging.getLogger("bihsecrets.mail")
-pending: contextvars.ContextVar[list | None] = contextvars.ContextVar("bihsecrets_pending_mail", default=None)
+logger = logging.getLogger("nxsecrets.mail")
+pending: contextvars.ContextVar[list | None] = contextvars.ContextVar("nxsecrets_pending_mail", default=None)
 
 # In dev mode (or in tests) mails land here instead of going out.
 outbox: list[EmailMessage] = []

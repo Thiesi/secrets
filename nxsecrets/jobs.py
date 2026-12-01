@@ -1,5 +1,5 @@
 """
-Periodic work, run by secrets-jobs.timer every 10 minutes (python -m bihsecrets.cli jobs):
+Periodic work, run by secrets-jobs.timer every 10 minutes (python -m nxsecrets.cli jobs):
 
 - end expired links (delete their ciphertext) and tell creators about links that expired unopened
 - delete metadata of links that ended more than `metadata_retention_days` ago
@@ -15,7 +15,7 @@ from .config import settings
 from .db import db
 from .util import iso, now_iso, utcnow
 
-logger = logging.getLogger("bihsecrets.jobs")
+logger = logging.getLogger("nxsecrets.jobs")
 
 
 def expire_links(conn) -> int:
