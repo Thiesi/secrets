@@ -290,7 +290,7 @@
  "The links themselves can't be shown again: their keys never reached our server. To send a secret again, revoke the link and share it anew.": "Die Links selbst lassen sich nicht noch einmal anzeigen: Ihre Schlüssel haben unseren Server nie erreicht. Um ein Geheimnis erneut zu senden, widerrufe den Link und teile es neu.",
  "The page was open too long or cookies are blocked. Please reload the page and try again.": "Die Seite war zu lange offen oder Cookies sind blockiert. Bitte lade die Seite neu und versuche es noch einmal.",
  "The passphrase was entered wrongly too often, so the secret was deleted.": "Die Passphrase wurde zu oft falsch eingegeben, deshalb wurde das Geheimnis gelöscht.",
- "The programme guide": "Zum Programm",
+ "The programme guide": "Zum Stationsprogramm",
  "The request was not accepted. Please reload the page and try again.": "Die Anfrage wurde nicht angenommen. Bitte lade die Seite neu und versuche es noch einmal.",
  "The secret could not be decrypted.": "Das Geheimnis ließ sich nicht entschlüsseln.",
  "The secret is larger than 10 KB.": "Das Geheimnis ist größer als 10 KB.",
