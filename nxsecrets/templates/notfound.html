@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Not found") }}{% endblock %}
+{% block content %}
+{# The station's 404 (NetWorkXXIII.de 404.html): a Farscape curse, a Kosh quote, the way back.
+   Only for addresses that don't exist at all; secret links keep their own pages. #}
+<div class="page-head notfound">
+  <p class="eyebrow">Error 404 · Secrets</p>
+  <h1 class="curse">{{ curse }}</h1>
+  <p class="lead">{{ _("That page starbursted without us. Nothing on Secrets answers at this address.") }}</p>
+</div>
+<blockquote class="kosh" lang="en"><p>“{{ kosh }}”</p><cite>— Kosh</cite></blockquote>
+<div class="actions">
+  <a class="btn" href="/">{{ _("Back to Secrets") }}</a>
+  <a class="btn secondary" href="https://networkxxiii.de/">{{ _("The programme guide") }}</a>
+</div>
+{% endblock %}

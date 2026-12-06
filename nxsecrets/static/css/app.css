@@ -270,6 +270,12 @@ td:last-child { white-space: nowrap; }
 .recv form { text-align: left; }
 .avatar { width: 28px; height: 28px; background: var(--accent); color: var(--accent-ink); display: inline-grid; place-items: center; font-family: var(--display); font-size: 12px; font-weight: 700; }
 
+/* ── The station's 404 (NetWorkXXIII.de): curse in the display face, Kosh in a quiet panel ── */
+.notfound .curse { font-size: clamp(56px, 12vw, 128px); line-height: 1; letter-spacing: -.02em; margin: 8px 0 12px; color: var(--fg); }
+.kosh { margin: 0 0 24px; padding: 16px 20px; border-left: 3px solid var(--accent); background: var(--panel); font-size: 18px; max-width: 38em; }
+.kosh p { margin: 0; }
+.kosh cite { display: block; font-family: var(--mono); font-style: normal; font-size: 12px; color: var(--muted); margin-top: 8px; letter-spacing: .14em; }
+
 /* ── Timeline (access log) ───────────────────────────────── */
 .timeline li { display: grid; grid-template-columns: 22px 1fr; gap: 12px; padding-bottom: 14px; position: relative; }
 .timeline li::before { content: ""; position: absolute; left: 10px; top: 22px; bottom: 0; width: 2px; background: var(--line); }

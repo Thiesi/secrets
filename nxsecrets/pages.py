@@ -1,4 +1,5 @@
 """HTML pages that don't need an account: generator, reveal page, how it works, language, health."""
+import random
 from pathlib import Path
 
 from fastapi import APIRouter, Request
@@ -59,6 +60,19 @@ def render(request: Request, name: str, *, user=None, status_code: int = 200, **
         "version": STATIC_VERSION, "app_version": __version__, "flashes": flashes, "js_strings": i18n.catalog(lang), **ctx,
     }
     return templates.TemplateResponse(request, name, context, status_code=status_code)
+
+
+# The station's 404 (NetWorkXXIII.de): a Farscape curse and a Kosh quote, picked per request. Kosh stays in English.
+CURSES = ("Frell.", "Dren.", "Yotz.", "Hezmana.")
+KOSH = ("The avalanche has already started. It is too late for the pebbles to vote.",
+        "Understanding is a three-edged sword.", "And so it begins.", "You have always been here.",
+        "If you go to Z'ha'dum, you will die.")
+
+
+def not_found(request: Request):
+    """For addresses that don't exist at all. Secret links never get here: /s/<id> always renders the
+    reveal page, and the API answers in JSON."""
+    return render(request, "notfound.html", status_code=404, curse=random.choice(CURSES), kosh=random.choice(KOSH))  # noqa: S311
 
 
 def generator_groups():

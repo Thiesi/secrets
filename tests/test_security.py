@@ -90,3 +90,29 @@ def test_reveal_page_renders_for_any_visitor():
     with Client(visitor="198.51.100.4") as c:
         r = c.get("/s/AAAAAAAAAAAAAAAAAAAAAA")
         assert r.status_code == 200 and "Sign in" not in r.text     # recipients aren't asked to sign in
+
+
+def test_unknown_address_gets_the_station_404(client):
+    from nxsecrets.pages import CURSES, KOSH
+    r = client.get("/no/such/page")
+    assert r.status_code == 404
+    assert "<title>Not found · Secrets · NETWORK XXIII</title>" in r.text
+    assert "Error 404 · Secrets" in r.text and "starbursted without us" in r.text
+    assert any(f'class="curse">{c}<' in r.text for c in CURSES)
+    assert any(k.replace("'", "&#39;") in r.text for k in KOSH)
+    assert 'href="https://networkxxiii.de/"' in r.text
+    client.get("/lang/de?next=/")
+    r = client.get("/no/such/page")
+    assert r.status_code == 404 and "in den Starburst gesprungen" in r.text and '<blockquote class="kosh" lang="en">' in r.text
+
+
+def test_secret_links_keep_their_own_pages():
+    """The 404 page is only for addresses that don't exist: an unknown or used-up secret link still gets the
+    reveal page (which asks the API), and the API still answers in JSON."""
+    with Client(visitor="198.51.100.4") as c:
+        r = c.get("/s/AAAAAAAAAAAAAAAAAAAAAA")
+        assert r.status_code == 200 and "Error 404" not in r.text
+        r = c.post("/api/s/AAAAAAAAAAAAAAAAAAAAAA/info", json={"probe": "A" * 43}, headers={"X-CSRF-Token": c.csrf()})
+        assert r.status_code == 404 and r.json()["error"] == "not_found"
+        r = c.get("/api/nothing-here")
+        assert r.status_code == 404 and r.headers["content-type"].startswith("application/json")

@@ -15,7 +15,7 @@ from . import auth, oidc, throttle
 from .config import settings
 from .db import db
 from .i18n import _
-from .pages import page_user, render
+from .pages import not_found, page_user, render
 from .util import iso, now_iso, sha256_hex, utcnow
 from .web import SESSION_COOKIE, browser_family, check_csrf, client_ip
 
@@ -102,7 +102,7 @@ def login_dev(request: Request, email: str = Form(""), name: str = Form(""), adm
     """Development only: sign in as anyone, as if the login service had said so."""
     check_csrf(request, csrf)
     if not _dev_login():
-        return render(request, "error.html", status_code=404, message=_("This page doesn't exist."))
+        return not_found(request)
     email = email.strip().lower() or "dev@example.org"
     services = [settings.service] + ([settings.admin_service] if admin else [])
     with db() as conn:

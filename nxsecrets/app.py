@@ -38,7 +38,9 @@ def create_app() -> FastAPI:
     async def http_error(request: Request, exc: HTTPException):
         if request.url.path.startswith("/api/"):
             return JSONResponse({"error": "http", "message": exc.detail}, status_code=exc.status_code, headers=exc.headers)
-        texts = {404: _("This page doesn't exist."), 405: _("This page doesn't exist.")}
+        if exc.status_code == 404:
+            return pages.not_found(request)
+        texts = {405: _("This page doesn't exist.")}
         message = texts.get(exc.status_code, exc.detail if isinstance(exc.detail, str) else _("Something went wrong."))
         return pages.render(request, "error.html", status_code=exc.status_code, message=message)
 
