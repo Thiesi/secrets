@@ -33,6 +33,8 @@ def test_security_headers(client):
     import re
     assert re.search(r'app\.css\?v=[0-9a-f]{10}"', r.text)
     assert client.get("/static/fonts/outfit-variable.woff2").status_code == 200
+    # Field edges need 3:1 against the page (WCAG 1.4.11); hairlines keep the darker --line.
+    assert re.search(r"textarea \{[^}]*border: 1px solid var\(--field-line\)", css.text)
     assert client.get("/static/img/networkxxiii-landscape.svg").status_code == 200
 
 

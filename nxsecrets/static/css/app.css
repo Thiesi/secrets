@@ -22,6 +22,7 @@
   --bg2: #0e0e11;
   --panel: #131316;
   --line: #2a2a30;
+  --field-line: #6e6e7a;   /* edges of inputs, selects, text areas: 3.95:1 on --bg, 3.69:1 on --panel (WCAG 1.4.11) */
   --fg: #d4d4d8;
   --muted: #9696a2;
   --accent: #9fb0c4;
@@ -166,7 +167,7 @@ label.field, .field { display: flex; flex-direction: column; gap: 6px; font-fami
 .field .hint { font-family: var(--body); font-size: 13.5px; letter-spacing: 0; text-transform: none; color: var(--muted); }
 input[type=text], input[type=email], input[type=password], input[type=number], select, textarea {
   font: 16px var(--body); font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--fg); background: var(--bg);
-  border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; min-height: 46px; width: 100%; min-width: 0;
+  border: 1px solid var(--field-line); border-radius: var(--radius); padding: 10px 12px; min-height: 46px; width: 100%; min-width: 0;
 }
 input:focus, select:focus, textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 1px var(--accent); }
 input::placeholder, textarea::placeholder { color: color-mix(in srgb, var(--muted) 70%, transparent); }
