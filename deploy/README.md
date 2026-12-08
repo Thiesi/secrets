@@ -93,7 +93,9 @@ the visitor isn't signed in here, the first page view of a browser session goes 
 Hydra signs them in without asking, or answers `login_required` (and similar), and the visitor stays anonymous
 without a message. The browser-session cookie `__Host-secrets_sso_tried` limits this to once per browser
 session, and is also set on sign-out and on "delete my data". Never on `/s/…`, `/api/…`, assets or the sign-in
-paths. Requires Hydra to skip consent for the `secrets` client, or every check comes back `consent_required`.
+paths. Hydra answers `prompt=none` with `consent_required` until it remembers consent for this client (only
+after the login and the grant check have passed); Secrets then retries once without `prompt=none`, which
+completes without a page, and the login service remembers the consent for later checks.
 
 ## Mail
 

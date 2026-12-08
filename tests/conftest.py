@@ -45,6 +45,7 @@ class FakeProvider:
         self.overrides: dict = {}
         self.prompts: list = []          # the prompt parameter of each authorization request
         self.silent_error: str | None = None   # how to answer prompt=none (None: sign in without asking)
+        self.error: str | None = None          # how to answer requests without prompt=none (None: sign in)
 
     def discovery(self) -> dict:
         return {"issuer": ISSUER, "authorization_endpoint": "https://login.test/oauth2/auth",
@@ -58,6 +59,8 @@ class FakeProvider:
         self.prompts.append(q.get("prompt"))
         if q.get("prompt") == "none" and self.silent_error:
             return {"state": q["state"], "error": self.silent_error}
+        if q.get("prompt") != "none" and self.error:
+            return {"state": q["state"], "error": self.error}
         code = base64.urlsafe_b64encode(os.urandom(12)).decode()
         claims = {"iss": ISSUER, "aud": ["secrets"], "exp": int(time.time()) + 300, "iat": int(time.time()),
                   "nonce": q["nonce"], "email_verified": True, **self.next_claims, **self.overrides}

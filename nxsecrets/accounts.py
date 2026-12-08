@@ -37,6 +37,11 @@ SSO_TRIED_COOKIE = ("__Host-" if settings.cookie_secure else "") + "secrets_sso_
 SILENT_SKIP = ("/s", "/api", "/static", "/auth", "/login", "/logout", "/lang", "/healthz", "/robots.txt", "/favicon.ico")
 # Answers to prompt=none that just mean "not now": back to the page without a message, and without a log line.
 SILENT_QUIET_ERRORS = {"login_required", "interaction_required", "consent_required", "access_denied"}
+# logins.silent: 0 an explicit sign-in; 1 a silent check (prompt=none); 2 its one retry without prompt=none.
+# Hydra answers prompt=none with consent_required until consent is remembered for this client, but only after
+# the login, the session and the grant check have passed. The retry then completes without any page (the login
+# is reused, consent is implied), and the login service remembers the consent for later silent checks.
+EXPLICIT, SILENT, SILENT_RETRY = 0, 1, 2
 
 
 def _redirect(url: str) -> RedirectResponse:
@@ -86,16 +91,16 @@ def _signed_in(request: Request, conn, user_row, id_token: str | None, target: s
     return resp
 
 
-def _start_login(conn, target: str, silent: bool = False) -> RedirectResponse:
+def _start_login(conn, target: str, mode: int = EXPLICIT) -> RedirectResponse:
     """Store a pending sign-in, bind it to this browser, and send the browser to the login service.
     Raises oidc.SignInError if the login service can't be reached."""
     pending = oidc.new_login()
-    url = oidc.authorization_url(pending, silent=silent)
+    url = oidc.authorization_url(pending, silent=mode == SILENT)
     cookie = oidc.new_login()["state"]   # just a random value binding this sign-in to this browser
     conn.execute("DELETE FROM logins WHERE expires_at < ?", (now_iso(),))
     conn.execute("INSERT INTO logins (cookie_hash, state, nonce, verifier, next, expires_at, silent) VALUES (?,?,?,?,?,?,?)",
                  (sha256_hex(cookie), pending["state"], pending["nonce"], pending["verifier"], target,
-                  iso(utcnow() + timedelta(minutes=LOGIN_MINUTES)), int(silent)))
+                  iso(utcnow() + timedelta(minutes=LOGIN_MINUTES)), mode))
     resp = RedirectResponse(url, status_code=303)
     resp.set_cookie(LOGIN_COOKIE, cookie, max_age=LOGIN_MINUTES * 60, httponly=True, secure=settings.cookie_secure,
                     samesite="lax", path="/")
@@ -135,7 +140,7 @@ def silent_check(request: Request) -> tuple[RedirectResponse | None, bool]:
         if page_user(conn, request):
             return None, False
         try:
-            resp = _start_login(conn, target, silent=True)
+            resp = _start_login(conn, target, SILENT)
         except oidc.SignInError as exc:
             logger.warning("Silent sign-in check skipped, login service unreachable: %s", exc)
             return None, True   # don't wait for an unreachable login service on every page
@@ -203,8 +208,18 @@ def callback(request: Request, state: str = "", code: str = "", error: str = "")
     if pending is None or not state or state != pending["state"]:
         return render(request, "error.html", status_code=400,
                       message=_("The sign-in took too long or was started in another browser. Please sign in again."))
-    silent = bool(pending["silent"])
+    silent = pending["silent"] in (SILENT, SILENT_RETRY)
     target = _safe_next(pending["next"])
+    if pending["silent"] == SILENT and error == "consent_required":
+        # Signed in at the station, only the consent isn't remembered yet: ask once more without prompt=none.
+        try:
+            with db() as conn:
+                resp = _start_login(conn, target, SILENT_RETRY)
+        except oidc.SignInError as exc:
+            logger.warning("Silent sign-in retry skipped, login service unreachable: %s", exc)
+            return _quietly_back(target)
+        _mark_tried(resp)
+        return resp
     if silent and (error or not code):
         if error not in SILENT_QUIET_ERRORS:
             logger.warning("Silent sign-in check failed at the login service: %s", error or "no code")
