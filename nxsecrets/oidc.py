@@ -61,13 +61,15 @@ def new_login() -> dict:
     return {"state": secrets.token_urlsafe(24), "nonce": secrets.token_urlsafe(24), "verifier": secrets.token_urlsafe(48)}
 
 
-def authorization_url(login: dict) -> str:
+def authorization_url(login: dict, *, silent: bool = False) -> str:
     challenge = base64.urlsafe_b64encode(hashlib.sha256(login["verifier"].encode()).digest()).rstrip(b"=").decode()
     params = {
         "response_type": "code", "client_id": settings.oidc_client_id, "redirect_uri": redirect_uri(),
         "scope": "openid email profile", "state": login["state"], "nonce": login["nonce"],
         "code_challenge": challenge, "code_challenge_method": "S256",
     }
+    if silent:
+        params["prompt"] = "none"   # the login service must not show anything: it signs in, or answers with an error
     return discovery()["authorization_endpoint"] + "?" + urllib.parse.urlencode(params)
 
 

@@ -69,6 +69,7 @@ def test_cancelled_at_the_login_service(client, provider):
     state = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(r.headers["location"]).query))["state"]
     r = client.get("/auth/callback", params={"state": state, "error": "access_denied"}, follow_redirects=False)
     assert r.headers["location"] == "/?done=sign_in_cancelled"
+    assert "__Host-secrets_sso_tried" in client.cookies     # no silent check right after saying no
 
 
 def test_login_service_unreachable(client, monkeypatch):

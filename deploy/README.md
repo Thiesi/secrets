@@ -88,6 +88,13 @@ metadata `nx_service=secrets`. Access: `nx-account grant <address> secrets`; adm
 Account deleted at the login service: `python -m nxsecrets.cli forget <sub>` deletes everything Secrets holds
 about that account (idempotent).
 
+Silent sign-in check: when the login service's hint cookie `nx_sso_hint` (on `.networkxxiii.de`) is present and
+the visitor isn't signed in here, the first page view of a browser session goes to Hydra with `prompt=none`.
+Hydra signs them in without asking, or answers `login_required` (and similar), and the visitor stays anonymous
+without a message. The browser-session cookie `__Host-secrets_sso_tried` limits this to once per browser
+session, and is also set on sign-out and on "delete my data". Never on `/s/…`, `/api/…`, assets or the sign-in
+paths. Requires Hydra to skip consent for the `secrets` client, or every check comes back `consent_required`.
+
 ## Mail
 
 `/usr/sbin/sendmail -t -i -f secrets-noreply@networkxxiii.de`, one recipient per mail, plain text.

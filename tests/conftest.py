@@ -43,6 +43,8 @@ class FakeProvider:
         self.next_claims: dict = {}
         self.token_requests: list[dict] = []
         self.overrides: dict = {}
+        self.prompts: list = []          # the prompt parameter of each authorization request
+        self.silent_error: str | None = None   # how to answer prompt=none (None: sign in without asking)
 
     def discovery(self) -> dict:
         return {"issuer": ISSUER, "authorization_endpoint": "https://login.test/oauth2/auth",
@@ -53,6 +55,9 @@ class FakeProvider:
         q = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query))
         assert q["response_type"] == "code" and q["client_id"] == "secrets" and q["code_challenge_method"] == "S256"
         assert q["redirect_uri"] == "https://testserver/auth/callback" and set(q["scope"].split()) == {"openid", "email", "profile"}
+        self.prompts.append(q.get("prompt"))
+        if q.get("prompt") == "none" and self.silent_error:
+            return {"state": q["state"], "error": self.silent_error}
         code = base64.urlsafe_b64encode(os.urandom(12)).decode()
         claims = {"iss": ISSUER, "aud": ["secrets"], "exp": int(time.time()) + 300, "iat": int(time.time()),
                   "nonce": q["nonce"], "email_verified": True, **self.next_claims, **self.overrides}

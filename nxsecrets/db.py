@@ -113,6 +113,10 @@ MIGRATIONS: list[str] = [
         detail   TEXT
     );
     """,
+    # 2: silent sign-in checks (prompt=none) fail quietly at the callback
+    """
+    ALTER TABLE logins ADD COLUMN silent INTEGER NOT NULL DEFAULT 0;
+    """,
 ]
 
 
