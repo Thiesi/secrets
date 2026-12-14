@@ -16,6 +16,7 @@
   <img class="mark" src="/static/img/secrets-mark.svg" alt="">
   <p class="muted">{{ _("Checking the link…") }}</p>
   <noscript><div class="notice warn">{{ _("This page needs JavaScript: the secret is decrypted in your browser, so that our server never sees it.") }}</div></noscript>
+  <p class="xsmall muted way-on"><a href="/how">{{ _("What is this?") }}</a> · <a href="{{ settings.station }}/">NETWORK XXIII</a></p>
 </section>
 
 <section class="card recv" id="state-ready" hidden>
@@ -35,6 +36,7 @@
     <button class="btn big" type="submit"><svg aria-hidden="true"><use href="#i-eye"/></svg> {{ _("Reveal secret") }}</button>
   </form>
   <p class="xsmall muted">{{ _("This page will never ask for your NETWORK XXIII password.") }} {{ _("Didn't expect this message?") }} <a href="mailto:{{ settings.contact_email }}">{{ _("Tell us") }}</a>.</p>
+  <p class="xsmall muted way-on"><a href="/how">{{ _("What is this?") }}</a> · <a href="{{ settings.station }}/">NETWORK XXIII</a></p>
 </section>
 
 <section class="card recv" id="state-revealed" hidden tabindex="-1">
@@ -50,6 +52,11 @@
   </div>
   <div class="spell" id="spell" hidden></div>
   <div class="notice info" id="after-note"><svg aria-hidden="true"><use href="#i-info"/></svg><div id="after-text"></div></div>
+  {# Leaving is the last step: the after-note above says whether the secret is gone from the server. #}
+  <div class="actions">
+    <a class="btn secondary" id="btn-change" href="{{ settings.account_url }}" hidden>{{ _("Sign in to change it") }}</a>
+    <a class="btn secondary" href="{{ settings.station }}/">{{ _("Done") }}</a>
+  </div>
 </section>
 
 <section class="card recv" id="state-gone" hidden>
@@ -57,6 +64,12 @@
   <h1 class="big-title" id="gone-title">{{ _("This secret is no longer available") }}</h1>
   <p id="gone-text"></p>
   <p class="small muted" id="gone-hint">{{ _("If you haven't opened it yourself, someone else may have. Tell the sender right away so they can change the secret.") }}</p>
+  <div class="actions">
+    <button class="btn" type="button" id="btn-reload" hidden>{{ _("Reload") }}</button>
+    <a class="btn secondary" href="mailto:{{ settings.contact_email }}">{{ _("Tell us") }}</a>
+    <a class="btn secondary" href="/how">{{ _("What is Secrets?") }}</a>
+    <a class="btn secondary" href="{{ settings.station }}/">NETWORK XXIII</a>
+  </div>
 </section>
 {% endblock %}
 {% block scripts %}<script type="module" src="/static/js/reveal-page.js?v={{ version }}"></script>{% endblock %}

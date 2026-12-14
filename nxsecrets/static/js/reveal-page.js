@@ -10,12 +10,17 @@ function show(state) {
   for (const s of ["loading", "ready", "revealed", "gone"]) $(`#state-${s}`).hidden = s !== state;
 }
 
-function gone(title, text, hint = true) {
+// reload: worth offering when trying again can help (network, rate limit, expired page token), not for
+// a secret that is gone for good (410) or a link that is incomplete.
+function gone(title, text, hint = true, reload = false) {
   $("#gone-title").textContent = title;
   $("#gone-text").textContent = text;
   $("#gone-hint").hidden = !hint;
+  $("#btn-reload").hidden = !reload;
   show("gone");
 }
+
+$("#btn-reload").addEventListener("click", () => location.reload());
 
 // Language switch without losing the key in the fragment: set the cookie, reload in place.
 document.querySelectorAll("[data-lang]").forEach((a) => a.addEventListener("click", (e) => {
@@ -33,9 +38,9 @@ async function start() {
     probe = b64u(await probeFor(unb64u(k1)));
     info = await postJSON(`/api/s/${id}/info`, { probe });
   } catch (err) {
-    if (err.status === 404) gone(t("This link doesn't exist"), err.message, false);
+    if (err.status === 404) gone(t("This link doesn't exist"), err.message, false, true);
     else if (err.status === 410) gone(t("This secret is no longer available"), err.message, err.code === "consumed");
-    else gone(t("Something went wrong"), err.message, false);
+    else gone(t("Something went wrong"), err.message, false, true);
     return;
   }
   if (info.sender) {
@@ -106,6 +111,7 @@ function revealed(payload, res) {
     $("#message-text").textContent = payload.m;
   }
   $("#btn-spell").hidden = secret.length > 64 || secret.includes("\n");
+  $("#btn-change").hidden = payload.k !== "initial";
   let text = res.last
     ? t("This was the last view. The secret has been deleted from the server. If you close this page it is gone, so store it now.")
     : t("This link can be opened {n} more time(s).", { n: res.views_left });

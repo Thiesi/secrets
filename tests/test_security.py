@@ -89,7 +89,7 @@ def test_templates_have_no_inline_styles_or_scripts():
 def test_reveal_page_renders_for_any_visitor():
     with Client(visitor="198.51.100.4") as c:
         r = c.get("/s/AAAAAAAAAAAAAAAAAAAAAA")
-        assert r.status_code == 200 and "Sign in" not in r.text     # recipients aren't asked to sign in
+        assert r.status_code == 200 and 'href="/login' not in r.text     # recipients aren't asked to sign in
 
 
 def test_unknown_address_gets_the_station_404(client):

@@ -69,10 +69,25 @@ KOSH = ("The avalanche has already started. It is too late for the pebbles to vo
         "If you go to Z'ha'dum, you will die.")
 
 
+def _user_if_any(request: Request):
+    """The signed-in user for error pages, so the header shows the account instead of "Sign in". An error page
+    must still render when the database is the problem, so any failure here just means "nobody"."""
+    try:
+        with db() as conn:
+            return page_user(conn, request)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def not_found(request: Request):
     """For addresses that don't exist at all. Secret links never get here: /s/<id> always renders the
     reveal page, and the API answers in JSON."""
-    return render(request, "notfound.html", status_code=404, curse=random.choice(CURSES), kosh=random.choice(KOSH))  # noqa: S311
+    return render(request, "notfound.html", user=_user_if_any(request), status_code=404,
+                  curse=random.choice(CURSES), kosh=random.choice(KOSH))  # noqa: S311
+
+
+def error_page(request: Request, status_code: int, message: str):
+    return render(request, "error.html", user=_user_if_any(request), status_code=status_code, message=message)
 
 
 def generator_groups():

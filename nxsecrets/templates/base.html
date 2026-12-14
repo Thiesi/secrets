@@ -40,7 +40,8 @@
       {% endblock %}
       {% block account %}
       {% if user %}
-        <a class="who" href="/account" title="{{ _('Account') }}">{{ user.email }}</a>
+        {# The station's signed-in chip (NetWorkXXIII DESIGN.md §15): figure and short name, never the address. #}
+        <a class="btn-top who" href="/account" title="{{ _('Signed in as {name} · your account', name=user.name) }}" aria-label="{{ _('Signed in as {name}. Your account', name=user.name) }}"><span class="who-icon" aria-hidden="true"></span><span class="who-name">{{ user.name }}</span></a>
         <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn-top" type="submit">{{ _("Sign out") }}</button></form>
       {% else %}
         <a class="btn-top" href="/login{% if request.url.path != '/' %}?next={{ request.url.path }}{% endif %}">{{ _("Sign in") }}</a>
