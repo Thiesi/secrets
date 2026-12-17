@@ -53,7 +53,7 @@ class Settings(BaseSettings):
 
     # The station: header logo link, programme, legal pages, contact
     station_url: str = "https://NetWorkXXIII.de"
-    channel: str = "Channel 8 · Grey sector"   # the programme slot (Thiesi, 2026-12-01); empty hides it
+    channel: str = "Channel 5 · Grey sector"   # the programme slot (Thiesi; renumbered from 8 on 2026-12-17); empty hides it
     contact_email: str = "webmaster@networkxxiii.de"
 
     @property
