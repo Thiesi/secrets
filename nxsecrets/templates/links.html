@@ -35,7 +35,7 @@
     {% for r in rows %}
       <tr>
         <td><a href="/links/{{ r.share.id }}"><b>{{ r.share.label or _("without label") }}</b></a><span class="sub">{{ r.kind }}{% if r.share.has_passphrase %} · {{ _("passphrase") }}{% endif %} · {{ _("created") }} {{ r.share.created_at|localtime("date") }}</span></td>
-        <td>{% if r.recipients %}{% if r.recipients|length == 1 %}{{ r.recipients[0] }}{% else %}{{ _("{n} recipients", n=r.recipients|length) }}{% endif %}
+        <td>{% if r.recipients %}{% if r.recipients|length == 1 %}{{ r.recipients[0]|address }}{% else %}{{ _("{n} recipients", n=r.recipients|length) }}{% endif %}
             {% if r.share.mode == "personal" and r.count > 1 %}<span class="sub">{{ _("personal links") }}</span>{% endif %}
             {% else %}<span class="muted">{{ _("link copied") }}</span>{% endif %}</td>
         <td><div class="views"><div class="track"><i class="w{{ ((r.views / r.max_views) * 10)|round|int * 10 }}"></i></div>{{ r.views }} / {{ r.max_views }}</div></td>

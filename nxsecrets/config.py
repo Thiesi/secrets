@@ -3,6 +3,8 @@ import re
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from .util import show_address
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="SECRETS_", env_file=".env", extra="ignore")
@@ -69,7 +71,7 @@ class Settings(BaseSettings):
     @property
     def mail_from_shown(self) -> str:
         """mail_from_address as people read it in the From header. SPF, DKIM and DMARC alignment ignore case."""
-        return re.sub(r"@networkxxiii\.de$", "@NETWORKXXIII.de", self.mail_from_address, flags=re.I)
+        return show_address(self.mail_from_address)
 
     @property
     def station(self) -> str:

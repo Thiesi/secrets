@@ -10,7 +10,7 @@ from .config import settings
 from .db import db
 from .i18n import _
 from .pages import page_user, render
-from .util import iso, now_iso, parse_iso, utcnow
+from .util import iso, now_iso, parse_iso, show_address, utcnow
 from .web import check_csrf
 
 router = APIRouter()
@@ -136,7 +136,7 @@ def detail(request: Request, share_id: int):
     for ev in events:
         if ev["type"] == "created" and len(links) > 1 and ev["link_id"] != links[0]["id"]:
             continue   # one "created" entry per share is enough
-        text = _(EVENT_TEXT.get(ev["type"], ev["type"]), detail=ev["detail"] or "")
+        text = _(EVENT_TEXT.get(ev["type"], ev["type"]), detail=show_address(ev["detail"]))
         # Name the recipient where the entry is about one link; "mailed" already names the address.
         who = recipient_of.get(ev["link_id"]) if ev["type"] in ("opened", "failed", "revoked", "destroyed", "expired") else None
         if ev["type"] == "opened" and ev["detail"]:
@@ -146,7 +146,7 @@ def detail(request: Request, share_id: int):
         meta = [ev["at"]]
         if ev["type"] in ("opened", "failed"):
             meta.append(ev["browser"] or _("unknown browser"))
-        timeline.append({"type": ev["type"], "text": text, "who": who, "at": ev["at"], "meta": meta[1:]})
+        timeline.append({"type": ev["type"], "text": text, "who": show_address(who), "at": ev["at"], "meta": meta[1:]})
     css, text = status_of(share, links)
     max_until = parse_iso(share["created_at"]) + timedelta(hours=settings.user_max_hours)
     return render(request, "link_detail.html", user=user, nav="links", share=share, links=links, timeline=timeline,

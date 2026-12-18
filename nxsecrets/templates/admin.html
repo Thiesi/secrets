@@ -49,7 +49,7 @@
       <tbody>
       {% for a in accounts %}
         <tr>
-          <td><b>{{ a.name }}</b>{% if a.is_admin %} <span class="chip">{{ _("Admin") }}</span>{% endif %}<span class="sub">{{ a.email }}</span></td>
+          <td><b>{{ a.name }}</b>{% if a.is_admin %} <span class="chip">{{ _("Admin") }}</span>{% endif %}<span class="sub">{{ a.email|address }}</span></td>
           <td>{{ a.created_at|localtime("date") }}</td>
           <td>{{ a.last_login_at|localtime if a.last_login_at else "—" }}</td>
           <td>{{ a.shares }}</td>
@@ -58,7 +58,7 @@
           <td>
             <form method="post" action="/admin/users/{{ a.id }}" class="row tight">
               <input type="hidden" name="csrf" value="{{ csrf }}">
-              <label class="visually-hidden" for="act-{{ a.id }}">{{ _("Action for {e}", e=a.email) }}</label>
+              <label class="visually-hidden" for="act-{{ a.id }}">{{ _("Action for {e}", e=a.email|address) }}</label>
               <select id="act-{{ a.id }}" name="action" class="select-sm">
                 {% if a.disabled_at %}<option value="enable">{{ _("Enable") }}</option>{% else %}<option value="disable">{{ _("Disable") }}</option>{% endif %}
               </select>

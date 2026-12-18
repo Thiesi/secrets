@@ -8,6 +8,9 @@ export function t(text, vars = {}) {
   return out.replace(/\{(\w+)\}/g, (_, k) => (k in vars ? String(vars[k]) : `{${k}}`));
 }
 
+/** A mail address the way people read it: the station's domain in capitals. Display only, never for sending. */
+export const showAddress = (a) => a.replace(/@networkxxiii\.de$/i, "@NETWORKXXIII.de");
+
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 

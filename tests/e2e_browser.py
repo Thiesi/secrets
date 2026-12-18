@@ -88,8 +88,9 @@ async def run() -> int:
     await sender.js("document.querySelector('form[action=\"/login/dev\"]').submit()")
     await sender.wait("location.pathname === '/' && !!document.querySelector('#share-form[data-mode=user]')", timeout=30)
     check("signed in (form post, real browser)", await sender.js("!!document.querySelector('form[action=\"/logout\"]')"))
+    await sender.wait("document.querySelector('#out').textContent.length > 0")      # the page script is running
     await sender.js("document.querySelector('[data-gen=passphrase]').click()")
-    await sender.wait("document.querySelector('#gen-title').textContent === 'Passphrase' && document.querySelector('#out').textContent.includes('-')")
+    await sender.wait("document.querySelector('#gen-title').textContent === 'Passphrase' && document.querySelector('#out').textContent.split('-').length >= 5")
     secret = await sender.js("document.querySelector('#out').textContent")
     words = set((await sender.js("fetch('/static/wordlists/eff_large.txt').then(r => r.text())")).split())
     parts = [w.rstrip("0123456789").lower() for w in secret.split("-")]

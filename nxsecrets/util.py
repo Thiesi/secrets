@@ -10,6 +10,12 @@ ISO = "%Y-%m-%dT%H:%M:%SZ"
 LINK_ID_RE = re.compile(r"^[A-Za-z0-9_-]{22}$")     # 16 bytes, base64url without padding
 
 
+def show_address(addr: str | None) -> str:
+    """A mail address the way people read it: the station's domain in capitals, other domains as stored.
+    For display only. Stored and compared values stay lowercase."""
+    return re.sub(r"@networkxxiii\.de$", "@NETWORKXXIII.de", addr or "", flags=re.I)
+
+
 def utcnow() -> datetime:
     return datetime.now(timezone.utc).replace(microsecond=0)
 

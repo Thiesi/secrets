@@ -4,7 +4,7 @@
 <section class="page-head" aria-labelledby="title">
   <p class="eyebrow">Secrets · {{ _("Account") }}</p>
   <h1 id="title">{{ _("Account") }}</h1>
-  <p class="lead mono">{{ user.email }}</p>
+  <p class="lead mono">{{ user.email|address }}</p>
 </section>
 
 <div class="grid-2">
@@ -13,7 +13,7 @@
     <p>{{ _("You sign in to Secrets with your NETWORK XXIII account. Name, address, password and two-step sign-in are managed there.") }}</p>
     <dl class="kv">
       <dt>{{ _("Name") }}</dt><dd>{{ user.name }}</dd>
-      <dt>{{ _("Address") }}</dt><dd class="mono">{{ user.email }}</dd>
+      <dt>{{ _("Address") }}</dt><dd class="mono">{{ user.email|address }}</dd>
       {% if user.is_admin %}<dt>{{ _("Role") }}</dt><dd>{{ _("Administrator") }}</dd>{% endif %}
     </dl>
     <p class="small muted">{{ _("Recipients see your name and address as the sender. Changes take effect the next time you sign in.") }}</p>

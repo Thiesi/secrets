@@ -15,6 +15,7 @@ from starlette.responses import Response
 
 from . import i18n
 from .config import settings
+from .util import show_address
 
 logger = logging.getLogger("nxsecrets.web")
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
@@ -39,6 +40,7 @@ def _localtime(value: str | None, fmt: str = "datetime") -> str:
 
 
 templates.env.filters["localtime"] = _localtime
+templates.env.filters["address"] = show_address
 
 CSRF_COOKIE = ("__Host-" if settings.cookie_secure else "") + "secrets_csrf"
 SESSION_COOKIE = ("__Host-" if settings.cookie_secure else "") + "secrets_session"

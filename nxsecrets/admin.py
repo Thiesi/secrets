@@ -14,7 +14,7 @@ from .api import end_link, event
 from .db import db
 from .i18n import _
 from .pages import page_user, render
-from .util import LINK_ID_RE, iso, now_iso, utcnow
+from .util import LINK_ID_RE, iso, now_iso, show_address, utcnow
 from .web import check_csrf
 
 router = APIRouter()
@@ -81,7 +81,7 @@ def disable_link(request: Request, link: str = Form(""), csrf: str = Form("")):
             event(conn, row["share_id"], row["id"], "revoked", detail="by an administrator")
         _audit(conn, admin, "disable_link", row["id"], f"creator: {row['email']}")
         creator = row["email"]
-    return admin_home(request, notice=("ok", _("The link has been disabled and its secret deleted. Creator: {creator}", creator=creator)))
+    return admin_home(request, notice=("ok", _("The link has been disabled and its secret deleted. Creator: {creator}", creator=show_address(creator))))
 
 
 @router.post("/admin/users/{user_id}")
@@ -104,7 +104,7 @@ def user_action(request: Request, user_id: int, action: str = Form(""), csrf: st
         else:
             return RedirectResponse("/admin", status_code=303)
         _audit(conn, admin, action, target["email"])
-    return RedirectResponse(f"/admin?msg=done&q={quote(target['email'])}", status_code=303)
+    return RedirectResponse(f"/admin?msg=done&q={quote(show_address(target['email']))}", status_code=303)
 
 
 @router.get("/admin/audit.csv")

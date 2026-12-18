@@ -1,5 +1,5 @@
 // Generator page: generators, bulk, spelling, and creating one-time links.
-import { $, $$, t, esc, colorize, copyText, spellHTML, postJSON, formatDate } from "./common.js";
+import { $, $$, t, esc, colorize, copyText, spellHTML, postJSON, formatDate, showAddress } from "./common.js";
 import { generators, strength, loadWords } from "./generators.js";
 import { createLinks } from "./crypto.js";
 
@@ -266,7 +266,7 @@ if (mode === "user") {
         copy_to_me: send && form.copy_to_me.checked,
       };
       const res = await postJSON("/api/secrets", body);
-      const items = links.map((lk, i) => ({ url: linkURL(lk), recipient: personal ? recipients[i] : (recipients.length ? recipients.join(", ") : null) }));
+      const items = links.map((lk, i) => ({ url: linkURL(lk), recipient: personal ? showAddress(recipients[i]) : (recipients.length ? recipients.map(showAddress).join(", ") : null) }));
       const when = formatDate(res.expires_at);
       const summary = res.mailed
         ? t("Link created and sent to {n} recipient(s). Expires on {date}.", { n: recipients.length, date: when })

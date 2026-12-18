@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 
 from . import mailer
 from .config import settings
-from .util import parse_iso
+from .util import parse_iso, show_address
 
 MAILS = {
     "en": {
@@ -82,7 +82,7 @@ def _send(to: str, lang: str, key: str, **kw) -> None:
 # ── Links ─────────────────────────────────────────────────────
 
 def link_to_recipient(user, recipient: str, url: str, hours: int, views: int, has_pass: bool) -> None:
-    name, email = user["name"], user["email"]
+    name, email = user["name"], show_address(user["email"])
     de = (
         f"Hallo,\n\n{name} ({email}) hat über {settings.public_url} ein Geheimnis mit dir geteilt, "
         f"zum Beispiel ein Passwort.\n\nÖffne diesen Link und klicke auf „Geheimnis anzeigen“:\n\n{url}\n\n"
@@ -112,13 +112,13 @@ def link_to_recipient(user, recipient: str, url: str, hours: int, views: int, ha
 def copy_to_sender(user, recipients: list[str], label: str | None) -> None:
     lang = user["lang"] or "en"
     _send(user["email"], lang, "copy", label=f" ({label})" if label else "",
-          list="\n".join(f"  {r}" for r in recipients), url=settings.public_url)
+          list="\n".join(f"  {show_address(r)}" for r in recipients), url=settings.public_url)
 
 
 def opened(row, views: int, browser: str) -> None:
     lang = row["sender_lang"] or "en"
     _send(row["sender_email"], lang, "opened", label=row["label"] or _t(lang, "no_label"),
-          who=f" ({row['recipient']})" if row["recipient"] else "", browser=browser,
+          who=f" ({show_address(row['recipient'])})" if row["recipient"] else "", browser=browser,
           n=views, m=row["max_views"], url=settings.public_url, share=row["share_id"])
 
 
@@ -131,6 +131,6 @@ def destroyed(row) -> None:
 def expired_unopened(user, share, unopened: list[str]) -> None:
     lang = user["lang"] or "en"
     names = [r for r in unopened if r]
-    by = _t(lang, "expired_by", list="\n".join(f"  {r}" for r in names)) if names else "."
+    by = _t(lang, "expired_by", list="\n".join(f"  {show_address(r)}" for r in names)) if names else "."
     _send(user["email"], lang, "expired", label=share["label"] or _t(lang, "no_label"), by=by,
           url=settings.public_url, share=share["id"])

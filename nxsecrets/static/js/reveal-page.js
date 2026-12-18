@@ -1,5 +1,5 @@
 // Recipient page. Loading it reveals nothing; "Reveal" fetches and decrypts the secret here.
-import { $, t, colorize, copyText, spellHTML, postJSON, formatDate } from "./common.js";
+import { $, t, showAddress, colorize, copyText, spellHTML, postJSON, formatDate } from "./common.js";
 import { b64u, unb64u, probeFor, openerFor } from "./crypto.js";
 
 const id = location.pathname.split("/").pop();
@@ -45,7 +45,7 @@ async function start() {
   }
   if (info.sender) {
     $("#sender").hidden = false;
-    $("#sender-text").textContent = `${info.sender.name} · ${info.sender.email}`;
+    $("#sender-text").textContent = `${info.sender.name} · ${showAddress(info.sender.email)}`;
     $("#sender-initials").textContent = info.sender.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   }
   $("#views-left").innerHTML = "";
