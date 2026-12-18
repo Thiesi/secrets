@@ -1,7 +1,7 @@
 # Deploying Secrets on Roanoke
 
 Roanoke ops deploys; this is what the app expects. Host: Roanoke (NetBSD, rc.d), behind the station's Apache,
-at `https://secrets.networkxxiii.de`.
+at `https://Secrets.NETWORKXXIII.de`.
 
 ## Layout
 

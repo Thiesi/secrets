@@ -62,7 +62,7 @@ def render(request: Request, name: str, *, user=None, status_code: int = 200, **
     return templates.TemplateResponse(request, name, context, status_code=status_code)
 
 
-# The station's 404 (NetWorkXXIII.de): a Farscape curse and a Kosh quote, picked per request. Kosh stays in English.
+# The station's 404 (NETWORKXXIII.de): a Farscape curse and a Kosh quote, picked per request. Kosh stays in English.
 CURSES = ("Frell.", "Dren.", "Yotz.", "Hezmana.")
 KOSH = ("The avalanche has already started. It is too late for the pebbles to vote.",
         "Understanding is a three-edged sword.", "And so it begins.", "You have always been here.",

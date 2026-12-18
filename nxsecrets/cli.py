@@ -95,7 +95,7 @@ def main(argv: list[str]) -> int:
         return 0 if row else 1
     elif cmd == "test-mail" and args:
         msg = mailer.build(args[0], "Secrets: test mail",
-                           f"This is a test mail from {settings.base_url}.\n\nPlease check the headers "
+                           f"This is a test mail from {settings.public_url}.\n\nPlease check the headers "
                            "(Authentication-Results: spf=..., dkim=...).\n")
         sent, failed = mailer.deliver([msg], force=True)   # the test comes before switching mail on
         via = settings.sendmail_path if settings.mail_transport == "sendmail" else f"{settings.smtp_host}:{settings.smtp_port}"

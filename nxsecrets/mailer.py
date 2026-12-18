@@ -1,6 +1,6 @@
 """
 Outgoing mail. On Roanoke through the local sendmail (Postfix, send-only, relaying to
-Mail.NetWorkXXIII.de, which signs with DKIM); SMTP is the alternative transport.
+Mail.NETWORKXXIII.de, which signs with DKIM); SMTP is the alternative transport.
 
 Inside ``with db()`` messages are only queued and go out after the commit, so a
 rolled-back action never sends mail. Outside a transaction ``send()`` delivers at once.

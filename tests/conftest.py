@@ -1,6 +1,6 @@
 """
 Tests run against production-like settings: secure cookies over https://testserver, mail captured, and a fake
-login service standing in for login.NetWorkXXIII.de (discovery, authorization, token endpoint), so the real
+login service standing in for login.NETWORKXXIII.de (discovery, authorization, token endpoint), so the real
 sign-in code runs end to end: state, nonce, PKCE, Basic auth, claim checks.
 """
 import base64
@@ -15,6 +15,7 @@ _tmp = tempfile.mkdtemp(prefix="nxsecrets-test-")
 os.environ.update({
     "SECRETS_DB_PATH": os.path.join(_tmp, "test.db"),
     "SECRETS_BASE_URL": "https://testserver",
+    "SECRETS_STATION_URL": "https://NETWORKXXIII.de",   # not whatever a local .env says
     "SECRETS_DEV_MODE": "false",
     "SECRETS_COOKIE_SECURE": "true",
     "SECRETS_MAIL_ENABLED": "true",

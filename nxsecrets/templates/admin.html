@@ -19,7 +19,7 @@
     <form method="post" action="/admin/disable-link" class="row" data-confirm="{{ _('Disable this link now?') }}">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <label class="visually-hidden" for="abuse-link">{{ _("Link or id") }}</label>
-      <input id="abuse-link" type="text" name="link" placeholder="{{ settings.base_url }}/s/…" class="grow-input" required>
+      <input id="abuse-link" type="text" name="link" placeholder="{{ settings.public_url }}/s/…" class="grow-input" required>
       <button class="btn danger" type="submit">{{ _("Disable") }}</button>
     </form>
   </section>

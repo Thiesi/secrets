@@ -120,4 +120,4 @@ def test_recipient_mail_format():
     assert text.index("Hallo") < text.index("— English —") < text.index("Hello")
     assert "with you via https://testserver" in text
     assert f"\n{url}\n" in text
-    assert "NETWORK XXIII" in text and "webmaster@networkxxiii.de" in text
+    assert "NETWORK XXIII" in text and "webmaster@NETWORKXXIII.de" in text

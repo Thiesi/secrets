@@ -1,7 +1,7 @@
 # Secrets: a NETWORK XXIII service
 
 Generate passwords, passphrases and keys, and share them through **zero-knowledge one-time links**.
-Runs at `https://secrets.networkxxiii.de`, part of [NETWORK XXIII](https://NetWorkXXIII.de).
+Runs at `https://Secrets.NETWORKXXIII.de`, part of [NETWORK XXIII](https://NETWORKXXIII.de).
 
 **How the links work:** the browser encrypts the secret (AES-256-GCM, WebCrypto). The key travels only in the
 link fragment (`/s/<id>#<key>`), which browsers never send to a server. The server stores ciphertext until the
@@ -9,7 +9,7 @@ last allowed view, expiry or revocation, and can't decrypt it. When the app mail
 hands it the link once for that mail; it isn't stored. Add a passphrase for links the server could never open.
 
 **Who can do what:** generating and copying works for everyone. Creating links needs a NETWORK XXIII account
-with the `secrets` grant, signed in through the station's login service (`login.NetWorkXXIII.de`, OpenID
+with the `secrets` grant, signed in through the station's login service (`login.NETWORKXXIII.de`, OpenID
 Connect). There are no local accounts or passwords; admins have the `secrets-admin` grant.
 
 **Stack:** Python ≥ 3.10, FastAPI, Jinja2, SQLite, plain CSS and vanilla JS modules (no build step, no

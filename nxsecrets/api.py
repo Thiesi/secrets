@@ -139,7 +139,7 @@ def error(status: int, code: str, message: str, **extra) -> JSONResponse:
 
 
 def link_url(link_id: str, k1: str) -> str:
-    return f"{settings.base_url.rstrip('/')}/s/{link_id}#{k1}"
+    return f"{settings.public_url}/s/{link_id}#{k1}"
 
 
 def _insert_share(conn, *, user_id, label, kind, mode, has_pass, max_views, hours, notify_open, notify_expire) -> int:

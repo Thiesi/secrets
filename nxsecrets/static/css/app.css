@@ -1,5 +1,5 @@
 /* Secrets, a NETWORK XXIII service.
-   The station frame (tokens, fonts, header, buttons, lamps, footer) is copied from NetWorkXXIII.de's site.css, Raza
+   The station frame (tokens, fonts, header, buttons, lamps, footer) is copied from NETWORKXXIII.de's site.css, Raza
    skin, so this app needs nothing from another origin. When the station changes those, copy them again.
    Type follows the station's DESIGN.md: display face for headings and controls, mono for what a machine prints
    (generated secrets, links, counts, labels on controls), body face for every sentence.
@@ -277,7 +277,7 @@ td:last-child { white-space: nowrap; }
 .recv .actions { justify-content: center; }
 .avatar { width: 28px; height: 28px; background: var(--accent); color: var(--accent-ink); display: inline-grid; place-items: center; font-family: var(--display); font-size: 12px; font-weight: 700; }
 
-/* ── The station's 404 (NetWorkXXIII.de): curse in the display face, Kosh in a quiet panel ── */
+/* ── The station's 404 (NETWORKXXIII.de): curse in the display face, Kosh in a quiet panel ── */
 .notfound .curse { font-size: clamp(56px, 12vw, 128px); line-height: 1; letter-spacing: -.02em; margin: 8px 0 12px; color: var(--fg); }
 .kosh { margin: 0 0 24px; padding: 16px 20px; border-left: 3px solid var(--accent); background: var(--panel); font-size: 18px; max-width: 38em; }
 .kosh p { margin: 0; }

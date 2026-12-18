@@ -1,6 +1,6 @@
 """No dead ends (station rule): every page offers a next step, and the header shows who is signed in the way the
 station header does (figure and short name, never the address)."""
-from nxsecrets import api, pages
+from nxsecrets import api, oidc, pages
 
 
 def test_signed_in_chip_shows_the_name_not_the_address(anna):
@@ -47,7 +47,27 @@ def test_reveal_page_has_a_way_on_in_every_state(client):
     r = client.get("/s/AAAAAAAAAAAAAAAAAAAAAA")
     text = r.text
     assert text.count('<a href="/how">What is this?</a>') == 2                 # loading/no-JS and before the reveal
-    assert '<a class="btn secondary" href="https://NetWorkXXIII.de/">Done</a>' in text
-    assert 'id="btn-change" href="https://login.NetWorkXXIII.de/account" hidden>Sign in to change it' in text
+    assert '<a class="btn secondary" href="https://NETWORKXXIII.de/">Done</a>' in text
+    assert 'id="btn-change" href="https://login.NETWORKXXIII.de/account" hidden>Sign in to change it' in text
     assert 'id="btn-reload" hidden>Reload' in text and 'href="/how">What is Secrets?' in text
-    assert 'href="mailto:webmaster@networkxxiii.de">Tell us' in text
+    assert 'href="mailto:webmaster@NETWORKXXIII.de">Tell us' in text
+
+
+def test_addresses_are_written_in_capitals_but_compared_in_lowercase(client, monkeypatch):
+    """Texts and links: NETWORKXXIII in capitals. base_url and the issuer stay lowercase: Hydra's redirect URI and
+    the Origin check compare them exactly."""
+    from nxsecrets.config import Settings
+    s = Settings(_env_file=None, base_url="https://secrets.networkxxiii.de/")
+    assert s.public_url == "https://Secrets.NETWORKXXIII.de"
+    assert Settings.model_fields["base_url"].default == "https://secrets.networkxxiii.de"
+    assert Settings.model_fields["oidc_issuer"].default == "https://login.networkxxiii.de"
+    assert Settings.model_fields["station_url"].default == "https://NETWORKXXIII.de"
+    with monkeypatch.context() as m:
+        m.setattr(api.settings, "base_url", "https://secrets.networkxxiii.de")
+        assert api.link_url("ID", "KEY") == "https://Secrets.NETWORKXXIII.de/s/ID#KEY"
+        assert oidc.redirect_uri() == "https://secrets.networkxxiii.de/auth/callback"
+    for path in ("/", "/how", "/s/AAAAAAAAAAAAAAAAAAAAAA", "/no/such/page"):
+        for lang in ("en", "de"):
+            client.cookies.set("lang", lang)
+            text = client.get(path).text
+            assert "NetWorkXXIII.de" not in text and "networkxxiii.de" not in text, (path, lang)

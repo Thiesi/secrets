@@ -73,7 +73,7 @@ def _duration(hours: int, lang: str) -> str:
 
 
 def _send(to: str, lang: str, key: str, **kw) -> None:
-    footer = _t(lang, "footer", url=settings.base_url, contact=settings.contact_email)
+    footer = _t(lang, "footer", url=settings.public_url, contact=settings.contact_email)
     body = _t(lang, f"{key}_body", **kw)
     subject = _t(lang, f"{key}_subject", **{k: v for k, v in kw.items() if k == "label"})
     mailer.send(to, subject, f"{body}\n-- \n{footer}\n")
@@ -84,7 +84,7 @@ def _send(to: str, lang: str, key: str, **kw) -> None:
 def link_to_recipient(user, recipient: str, url: str, hours: int, views: int, has_pass: bool) -> None:
     name, email = user["name"], user["email"]
     de = (
-        f"Hallo,\n\n{name} ({email}) hat über {settings.base_url} ein Geheimnis mit dir geteilt, "
+        f"Hallo,\n\n{name} ({email}) hat über {settings.public_url} ein Geheimnis mit dir geteilt, "
         f"zum Beispiel ein Passwort.\n\nÖffne diesen Link und klicke auf „Geheimnis anzeigen“:\n\n{url}\n\n"
         f"Der Link ist {_duration(hours, 'de')} gültig und kann {views}× geöffnet werden. "
         "Danach wird das Geheimnis gelöscht."
@@ -93,7 +93,7 @@ def link_to_recipient(user, recipient: str, url: str, hours: int, views: int, ha
         f"Wenn du diese Nachricht nicht erwartet hast, wende dich an {settings.contact_email}.\n"
     )
     en = (
-        f"Hello,\n\n{name} ({email}) has shared a secret with you via {settings.base_url}, "
+        f"Hello,\n\n{name} ({email}) has shared a secret with you via {settings.public_url}, "
         f"for example a password.\n\nOpen this link and click “Reveal secret”:\n\n{url}\n\n"
         f"The link is valid for {_duration(hours, 'en')} and can be opened {views} time(s). "
         "After that the secret is deleted."
@@ -101,8 +101,8 @@ def link_to_recipient(user, recipient: str, url: str, hours: int, views: int, ha
         + "\n\nThis page never asks for your NETWORK XXIII password. "
         f"If you didn't expect this message, contact {settings.contact_email}.\n"
     )
-    footer = f"{_t('de', 'footer', url=settings.base_url, contact=settings.contact_email)}\n" \
-             f"{_t('en', 'footer', url=settings.base_url, contact=settings.contact_email)}"
+    footer = f"{_t('de', 'footer', url=settings.public_url, contact=settings.contact_email)}\n" \
+             f"{_t('en', 'footer', url=settings.public_url, contact=settings.contact_email)}"
     # The pointer to the English text comes first, so English speakers see it before the German part.
     body = f"(English version below)\n\n{de}\n— English —\n\n{en}\n-- \n{footer}\n"
     subject = f"{name} hat ein Geheimnis mit dir geteilt / shared a secret with you"
@@ -112,20 +112,20 @@ def link_to_recipient(user, recipient: str, url: str, hours: int, views: int, ha
 def copy_to_sender(user, recipients: list[str], label: str | None) -> None:
     lang = user["lang"] or "en"
     _send(user["email"], lang, "copy", label=f" ({label})" if label else "",
-          list="\n".join(f"  {r}" for r in recipients), url=settings.base_url)
+          list="\n".join(f"  {r}" for r in recipients), url=settings.public_url)
 
 
 def opened(row, views: int, browser: str) -> None:
     lang = row["sender_lang"] or "en"
     _send(row["sender_email"], lang, "opened", label=row["label"] or _t(lang, "no_label"),
           who=f" ({row['recipient']})" if row["recipient"] else "", browser=browser,
-          n=views, m=row["max_views"], url=settings.base_url, share=row["share_id"])
+          n=views, m=row["max_views"], url=settings.public_url, share=row["share_id"])
 
 
 def destroyed(row) -> None:
     lang = row["sender_lang"] or "en"
     _send(row["sender_email"], lang, "destroyed", label=row["label"] or _t(lang, "no_label"),
-          url=settings.base_url, share=row["share_id"])
+          url=settings.public_url, share=row["share_id"])
 
 
 def expired_unopened(user, share, unopened: list[str]) -> None:
@@ -133,4 +133,4 @@ def expired_unopened(user, share, unopened: list[str]) -> None:
     names = [r for r in unopened if r]
     by = _t(lang, "expired_by", list="\n".join(f"  {r}" for r in names)) if names else "."
     _send(user["email"], lang, "expired", label=share["label"] or _t(lang, "no_label"), by=by,
-          url=settings.base_url, share=share["id"])
+          url=settings.public_url, share=share["id"])

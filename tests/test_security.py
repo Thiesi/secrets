@@ -100,7 +100,7 @@ def test_unknown_address_gets_the_station_404(client):
     assert "Error 404 · Secrets" in r.text and "starbursted without us" in r.text
     assert any(f'class="curse">{c}<' in r.text for c in CURSES)
     assert any(k.replace("'", "&#39;") in r.text for k in KOSH)
-    assert 'href="https://networkxxiii.de/"' in r.text
+    assert 'href="https://NETWORKXXIII.de/"' in r.text
     client.get("/lang/de?next=/")
     r = client.get("/no/such/page")
     assert r.status_code == 404 and "in den Starburst gesprungen" in r.text and '<blockquote class="kosh" lang="en">' in r.text

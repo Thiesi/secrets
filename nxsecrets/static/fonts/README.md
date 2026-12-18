@@ -1,6 +1,6 @@
 # Fonts
 
-The NETWORK XXIII station fonts, copied unmodified from NetWorkXXIII.de so the app needs nothing from
+The NETWORK XXIII station fonts, copied unmodified from NETWORKXXIII.de so the app needs nothing from
 another origin. All three are under the SIL Open Font License 1.1 (license texts next to the files).
 
 | File | Font | License |

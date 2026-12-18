@@ -211,7 +211,9 @@ function payloadOrError(message) {
   return p;
 }
 
-const linkURL = (it) => `${location.origin}/s/${it.id}#${it.k1}`;
+// The station writes its addresses with NETWORKXXIII in capitals; browsers ignore case in host names.
+const SITE = location.origin.replace("//secrets.networkxxiii.de", "//Secrets.NETWORKXXIII.de");
+const linkURL = (it) => `${SITE}/s/${it.id}#${it.k1}`;
 
 if (mode === "user") {
   const PRESETS = {
