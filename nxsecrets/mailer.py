@@ -34,14 +34,14 @@ def build(to_addr: str, subject: str, body: str, *, sender_name: str | None = No
         raise ValueError("one plain e-mail address expected")
     msg = EmailMessage()
     display = f"{_clean(sender_name)} via {settings.mail_from_name}" if sender_name else settings.mail_from_name
-    local, domain = settings.mail_from_address.split("@", 1)
+    local, domain = settings.mail_from_shown.split("@", 1)
     msg["From"] = Address(display_name=display, username=local, domain=domain)
     msg["To"] = to_addr
     if reply_to:
         msg["Reply-To"] = reply_to
     msg["Subject"] = _clean(subject)
     msg["Date"] = formatdate(localtime=False, usegmt=True)
-    msg["Message-ID"] = make_msgid(domain=domain)
+    msg["Message-ID"] = make_msgid(domain=domain.lower())
     msg["Auto-Submitted"] = "auto-generated"
     # base64, not quoted-printable: QP breaks long lines with soft line breaks, which split URLs and can put a
     # space at the start of a continuation line, where some mail systems lose it ("viahttps://…").
@@ -96,7 +96,7 @@ def deliver(messages: list[EmailMessage], force: bool = False) -> tuple[int, int
                     smtp = smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=settings.smtp_timeout)
                     if settings.smtp_starttls:
                         smtp.starttls()
-                smtp.send_message(msg)
+                smtp.send_message(msg, from_addr=settings.mail_from_address)   # envelope, not the From header
                 sent += 1
                 break
             except Exception:  # noqa: BLE001

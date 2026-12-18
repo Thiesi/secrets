@@ -13,7 +13,8 @@ class FakeSMTP:
     def __init__(self, *a, **kw):
         pass
 
-    def send_message(self, msg):
+    def send_message(self, msg, from_addr=None):
+        assert from_addr == "secrets-noreply@networkxxiii.de"      # the envelope stays lowercase
         FakeSMTP.sent.append(msg)
 
     def quit(self):
@@ -52,6 +53,7 @@ def test_sendmail_transport(monkeypatch):
     args, raw = calls[0]
     assert args == ["/usr/sbin/sendmail", "-t", "-i", "-f", "secrets-noreply@networkxxiii.de"]
     assert b"To: x@example.org" in raw
+    assert b"From: NETWORK XXIII Secrets <secrets-noreply@NETWORKXXIII.de>" in raw   # what people read
 
     Done.returncode = 75
     assert mailer.deliver([msg]) == (0, 1)

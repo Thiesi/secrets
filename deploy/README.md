@@ -100,5 +100,6 @@ completes without a page, and the login service remembers the consent for later 
 ## Mail
 
 `/usr/sbin/sendmail -t -i -f secrets-noreply@networkxxiii.de`, one recipient per mail, plain text.
+That is the envelope sender; the From header shows `secrets-noreply@NETWORKXXIII.de`.
 Check with `python -m nxsecrets.cli test-mail <address>` (look for `spf=pass` and `dkim=pass`).
 `SECRETS_MAIL_ENABLED=false` holds back only the mails with one-time links to recipients.

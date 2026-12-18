@@ -29,7 +29,7 @@
       <dt>{{ _("Access") }}</dt><dd>{{ _("NETWORK XXIII accounts with the grant “{s}”; admins with “{a}”", s=settings.service, a=settings.admin_service) }}</dd>
       <dt>{{ _("Links with account") }}</dt><dd>{{ _("max. {d} days · max. {v} views · max. {r} recipients", d=settings.user_max_hours // 24, v=settings.user_max_views, r=settings.max_recipients) }}</dd>
       <dt>{{ _("Metadata kept") }}</dt><dd>{{ _("{n} days", n=settings.metadata_retention_days) }}</dd>
-      <dt>{{ _("Mail") }}</dt><dd>{{ settings.mail_from_address }} · {{ _("on") if settings.mail_enabled else _("off") }}</dd>
+      <dt>{{ _("Mail") }}</dt><dd>{{ settings.mail_from_shown }} · {{ _("on") if settings.mail_enabled else _("off") }}</dd>
     </dl>
     <p class="xsmall muted">{{ _("Changed in the server configuration (.env).") }}</p>
   </section>

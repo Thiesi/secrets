@@ -132,7 +132,7 @@ def test_signed_in_user_mails_personal_links(anna, outbox):
     assert [m["To"] for m in outbox] == recipients
     mail = outbox[0]
     assert "Anna Müller via NETWORK XXIII Secrets" in str(mail["From"]) and mail["Reply-To"] == "anna@example.org"
-    assert "secrets-noreply@networkxxiii.de" in str(mail["From"])
+    assert "secrets-noreply@NETWORKXXIII.de" in str(mail["From"])
     assert "shared-pw" not in mail.get_content()                   # never the secret
     url = link_from(mail, r"(https://testserver/s/\S+)")
     link_id, k1 = url.rsplit("/", 1)[1].split("#")

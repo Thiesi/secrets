@@ -52,6 +52,7 @@ class Settings(BaseSettings):
     smtp_port: int = 25
     smtp_starttls: bool = False
     smtp_timeout: int = 10
+    # Envelope sender, lowercase. The From header shows mail_from_shown.
     mail_from_address: str = "secrets-noreply@networkxxiii.de"
     mail_from_name: str = "NETWORK XXIII Secrets"
 
@@ -64,6 +65,11 @@ class Settings(BaseSettings):
     def public_url(self) -> str:
         """base_url the way the station writes its addresses (NETWORKXXIII in capitals), for people to read."""
         return re.sub(r"//secrets\.networkxxiii\.de", "//Secrets.NETWORKXXIII.de", self.base_url.rstrip("/"), flags=re.I)
+
+    @property
+    def mail_from_shown(self) -> str:
+        """mail_from_address as people read it in the From header. SPF, DKIM and DMARC alignment ignore case."""
+        return re.sub(r"@networkxxiii\.de$", "@NETWORKXXIII.de", self.mail_from_address, flags=re.I)
 
     @property
     def station(self) -> str:
