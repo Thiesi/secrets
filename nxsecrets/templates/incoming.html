@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Incoming") }}{% endblock %}
+{% block content %}
+{% include "_icons.html" %}
+<div class="page-head">
+  <p class="eyebrow">Secrets · {{ _("Incoming") }}</p>
+  <h1>{{ _("Incoming") }}</h1>
+  <p class="lead">{{ _("Secrets sent to you, ready to open right here. No need to wait for the mail.") }}</p>
+</div>
+
+<noscript><div class="notice warn">{{ _("This page needs JavaScript: the secret is decrypted in your browser, so that our server never sees it.") }}</div></noscript>
+<div class="notice warn" id="no-device" hidden><svg aria-hidden="true"><use href="#i-warn"/></svg><div>{{ _("This browser can't keep a key, for example because its storage is blocked. You can see what is waiting, but need the mail to open it.") }}</div></div>
+<div class="notice warn" id="signed-out" role="alert" hidden><svg aria-hidden="true"><use href="#i-warn"/></svg><div>{{ _("You have been signed out, so this page no longer checks for new secrets.") }} <a href="/login?next=/incoming">{{ _("Sign in") }}</a></div></div>
+
+<div class="stack" id="items"></div>
+<div class="card flat" id="empty" hidden><p>{{ _("Nothing is waiting for you.") }}</p><p class="small muted">{{ _("Someone is about to send you a password? Leave this page open. It appears here a few seconds after it was sent to {a}.", a=user.email|address) }}</p></div>
+<p class="small muted watch" id="watch"><span class="beat" aria-hidden="true"></span> <span id="watch-text">{{ _("Checking…") }}</span></p>
+<p class="visually-hidden" id="news" role="status" aria-live="polite"></p>
+
+{# One secret. Same steps as the page behind a mailed link (reveal.html), but several fit on one page. #}
+<template id="item">
+  <section class="card incoming">
+    <div class="row between">
+      <span class="row"><span class="avatar" data-x="initials" aria-hidden="true"></span><span><b data-x="name"></b><span class="sub mono small muted" data-x="email"></span></span></span>
+      <span class="pill active" data-x="lamp">{{ _("Waiting") }}</span>
+    </div>
+    <p class="small muted" data-x="facts"></p>
+    <form class="stack" data-x="form" novalidate>
+      <label class="field form-left" data-x="pass-field" hidden>{{ _("Passphrase") }} <span class="hint">{{ _("The sender gave it to you separately.") }}</span>
+        <input type="password" name="passphrase" autocomplete="off">
+      </label>
+      <div class="notice error" data-x="error" role="alert" hidden></div>
+      <div class="actions"><button class="btn" type="submit"><svg aria-hidden="true"><use href="#i-eye"/></svg> {{ _("Reveal secret") }}</button></div>
+    </form>
+    <div class="notice info" data-x="mail-only" hidden><svg aria-hidden="true"><use href="#i-mail"/></svg><div>{{ _("Please open this one from the mail. It was sent before this browser was set up for Incoming.") }}</div></div>
+    <div class="stack" data-x="revealed" tabindex="-1" hidden>
+      <div class="notice" data-x="message" hidden><div><span class="eyebrow">{{ _("Message from the sender") }}</span><br><span data-x="message-text"></span></div></div>
+      <div class="output">
+        <div class="value mono" data-x="secret"></div>
+        <button class="eye" data-x="mask" type="button" aria-pressed="false" aria-label="{{ _('Hide or show the secret') }}"><svg width="20" height="20" aria-hidden="true"><use href="#i-eye"/></svg></button>
+      </div>
+      <div class="actions">
+        <button class="btn" type="button" data-x="copy"><svg aria-hidden="true"><use href="#i-copy"/></svg> {{ _("Copy") }}</button>
+        <button class="btn secondary" type="button" data-x="spell" aria-expanded="false"><svg aria-hidden="true"><use href="#i-phone"/></svg> {{ _("Spell out") }}</button>
+        <a class="btn secondary" data-x="change" href="{{ settings.account_url }}" hidden>{{ _("Sign in to change it") }}</a>
+        <button class="btn secondary" type="button" data-x="done">{{ _("Done") }}</button>
+      </div>
+      <div class="spell" data-x="spelled" hidden></div>
+      <div class="notice info"><svg aria-hidden="true"><use href="#i-info"/></svg><div data-x="after"></div></div>
+    </div>
+    <div class="stack" data-x="gone" hidden>
+      <div class="notice warn"><svg aria-hidden="true"><use href="#i-warn"/></svg><div data-x="gone-text"></div></div>
+      <div class="actions"><button class="btn secondary" type="button" data-x="dismiss">{{ _("Dismiss") }}</button></div>
+    </div>
+  </section>
+</template>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/incoming-page.js?v={{ version }}"></script>{% endblock %}

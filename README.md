@@ -8,6 +8,10 @@ link fragment (`/s/<id>#<key>`), which browsers never send to a server. The serv
 last allowed view, expiry or revocation, and can't decrypt it. When the app mails a link for you, the browser
 hands it the link once for that mail; it isn't stored. Add a passphrase for links the server could never open.
 
+**Incoming:** recipients who use Secrets themselves can open mailed secrets at `/incoming` without the mail. Each
+browser they sign in with holds its own key pair (private half not extractable); the sender's browser encrypts
+the link key for each of them, so the server still can't read anything.
+
 **Who can do what:** generating and copying works for everyone. Creating links needs a NETWORK XXIII account
 with the `secrets` grant, signed in through the station's login service (`login.NETWORKXXIII.de`, OpenID
 Connect). There are no local accounts or passwords; admins have the `secrets-admin` grant.
@@ -38,6 +42,7 @@ In dev mode without `SECRETS_OIDC_CLIENT_SECRET`, `/login` shows a local form th
 |---|---|
 | `nxsecrets/oidc.py`, `accounts.py` | Sign-in through the login service (code flow + PKCE, service grant), sessions, account page |
 | `nxsecrets/api.py` | JSON API for one-time links |
+| `nxsecrets/incoming.py`, `static/js/device.js`, `incoming-page.js` | Incoming page, recipients' browsers and their keys |
 | `nxsecrets/static/js/crypto.js` | Link protocol v1 (browser side) |
 | `nxsecrets/web.py` | Security headers, CSRF, client IP |
 | `nxsecrets/db.py` | SQLite schema and migrations |

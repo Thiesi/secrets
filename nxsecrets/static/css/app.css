@@ -277,6 +277,19 @@ td:last-child { white-space: nowrap; }
 .recv .actions { justify-content: center; }
 .avatar { width: 28px; height: 28px; background: var(--accent); color: var(--accent-ink); display: inline-grid; place-items: center; font-family: var(--display); font-size: 12px; font-weight: 700; }
 
+/* ── Incoming ────────────────────────────────────────────── */
+.incoming { border-left: 3px solid var(--accent); }
+.incoming .sub { display: block; }
+.incoming [tabindex="-1"]:focus { outline: none; }      /* focused by the script after the reveal, not a control */
+#items:empty { display: none; }
+.form-left { max-width: 480px; }
+/* The page is checking: a slow blink, like a recording light on standby. Steel blue, as red is for lamps only. */
+.watch { display: flex; align-items: center; gap: 10px; }
+.beat { width: 8px; height: 8px; flex: none; background: var(--accent); animation: beat 2.5s ease-in-out infinite; }
+.watch.off .beat { background: var(--warn); animation: none; }
+@keyframes beat { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .beat { animation: none; } }
+
 /* ── The station's 404 (NETWORKXXIII.de): curse in the display face, Kosh in a quiet panel ── */
 .notfound .curse { font-size: clamp(56px, 12vw, 128px); line-height: 1; letter-spacing: -.02em; margin: 8px 0 12px; color: var(--fg); }
 .kosh { margin: 0 0 24px; padding: 16px 20px; border-left: 3px solid var(--accent); background: var(--panel); font-size: 18px; max-width: 38em; }
@@ -354,7 +367,8 @@ details[open] > .summary::after { content: " −"; }
   .brand img { height: 38px; }
   header.top .wrap { gap: 6px 8px; }
   nav.main { order: 3; width: 100%; margin-right: 0; }
-  nav.main a { padding-inline: 6px; font-size: 12px; }
+  nav.main { gap: 4px 0; }
+  nav.main a { padding-inline: 5px; font-size: 11.5px; letter-spacing: .04em; }
   .top-tools { margin-left: auto; gap: 8px; }
   .who .who-name { display: none; }
   .who .who-icon { margin-right: 0; }

@@ -41,7 +41,8 @@ def create_session(conn: sqlite3.Connection, user_id: int, browser: str, id_toke
     return sid
 
 
-def load_session(conn: sqlite3.Connection, sid: str | None) -> sqlite3.Row | None:
+def load_session(conn: sqlite3.Connection, sid: str | None, touch: bool = True) -> sqlite3.Row | None:
+    """touch=False: for requests a page sends by itself, which must not keep an abandoned session alive."""
     if not sid:
         return None
     row = conn.execute(
@@ -56,7 +57,7 @@ def load_session(conn: sqlite3.Connection, sid: str | None) -> sqlite3.Row | Non
     if parse_iso(row["expires_at"]) < now or idle_limit < now or row["disabled_at"]:
         conn.execute("DELETE FROM sessions WHERE id_hash = ?", (row["id_hash"],))
         return None
-    if (now - parse_iso(row["last_seen_at"])).total_seconds() > 60:
+    if touch and (now - parse_iso(row["last_seen_at"])).total_seconds() > 60:
         conn.execute("UPDATE sessions SET last_seen_at = ? WHERE id_hash = ?", (iso(now), row["id_hash"]))
     return row
 
@@ -70,8 +71,8 @@ def delete_session(conn: sqlite3.Connection, sid: str | None) -> str | None:
     return row["id_token"] if row else None
 
 
-def current_user(conn: sqlite3.Connection, request: Request) -> sqlite3.Row | None:
+def current_user(conn: sqlite3.Connection, request: Request, touch: bool = True) -> sqlite3.Row | None:
     """The signed-in user, or None."""
     from .web import SESSION_COOKIE
 
-    return load_session(conn, request.cookies.get(SESSION_COOKIE))
+    return load_session(conn, request.cookies.get(SESSION_COOKIE), touch)

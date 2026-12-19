@@ -1,7 +1,7 @@
 // Generator page: generators, bulk, spelling, and creating one-time links.
 import { $, $$, t, esc, colorize, copyText, spellHTML, postJSON, formatDate, showAddress } from "./common.js";
 import { generators, strength, loadWords } from "./generators.js";
-import { createLinks } from "./crypto.js";
+import { createLinks, wrapKey } from "./crypto.js";
 
 const GEN = generators();
 const MAX_SECRET_BYTES = 10240;
@@ -215,6 +215,23 @@ function payloadOrError(message) {
 const SITE = location.origin.replace("//secrets.networkxxiii.de", "//Secrets.NETWORKXXIII.de");
 const linkURL = (it) => `${SITE}/s/${it.id}#${it.k1}`;
 
+/**
+ * Puts mailed links on the recipients' Incoming pages: encrypts each link's key for the browsers they use.
+ * `to` names the recipients of each link. A convenience on top of the mail, so nothing here may stop the sending.
+ */
+async function addKeys(links, to) {
+  try {
+    const { devices } = await postJSON("/api/keys", { addresses: [...new Set(to.flat())] });
+    await Promise.all(links.map(async (lk, i) => {
+      const all = to[i].flatMap((a) => devices[a] || []);
+      const keys = await Promise.all(all.map((d) => wrapKey(lk.k1, lk.id, d).catch(() => null)));
+      lk.body.keys = keys.filter(Boolean);
+    }));
+  } catch (err) {
+    console.warn("Recipients will need the mail:", err);
+  }
+}
+
 if (mode === "user") {
   const PRESETS = {
     initial: { gen: "initial", hours: 72, views: 1, notify_open: true, notify_expire: true, mode: "personal",
@@ -253,6 +270,7 @@ if (mode === "user") {
     setBusy(true);
     try {
       const links = await createLinks(payload, { passphrase, count: personal ? recipients.length : 1 });
+      if (send) await addKeys(links, personal ? recipients.map((r) => [r]) : [recipients]);
       const body = {
         links: links.map((lk, i) => {
           const recipient = personal ? recipients[i] : (recipients.length === 1 ? recipients[0] : null);

@@ -7,7 +7,9 @@ End-to-end check in a real browser (headless Edge/Chrome via the DevTools protoc
 1. Sign in through the development stand-in for the login service (a real form post), pick "Passphrase",
    create a one-time link with a passphrase.
 2. Open the link in a fresh browser context: wrong passphrase -> error, right one -> the same secret.
-3. Open it again -> "no longer available". Also fails on any JavaScript error or CSP violation.
+3. Open it again -> "no longer available".
+4. Incoming: a second member, in a browser of their own, waits on the Incoming page; a secret mailed to them
+   appears there by itself and opens without the mail. Also fails on any JavaScript error or CSP violation.
 """
 import asyncio
 import json
@@ -64,10 +66,18 @@ class Page:
         await self.wait("document.readyState === 'complete'")
 
 
-async def new_page():
-    req = urllib.request.Request(f"http://127.0.0.1:{PORT}/json/new?about:blank", method="PUT")
-    target = json.loads(urllib.request.urlopen(req).read())
-    ws = await websockets.connect(target["webSocketDebuggerUrl"], max_size=None)
+async def new_page(own_browser=False):
+    """own_browser: a separate browser context, i.e. someone else's cookies and storage."""
+    if own_browser:
+        version = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{PORT}/json/version").read())
+        root = Page(await websockets.connect(version["webSocketDebuggerUrl"], max_size=None))
+        context = (await root.send("Target.createBrowserContext"))["browserContextId"]
+        target_id = (await root.send("Target.createTarget", url="about:blank", browserContextId=context))["targetId"]
+        url = f"ws://127.0.0.1:{PORT}/devtools/page/{target_id}"
+    else:
+        req = urllib.request.Request(f"http://127.0.0.1:{PORT}/json/new?about:blank", method="PUT")
+        url = json.loads(urllib.request.urlopen(req).read())["webSocketDebuggerUrl"]
+    ws = await websockets.connect(url, max_size=None)
     page = Page(ws)
     for domain in ("Page", "Runtime", "Log"):
         await page.send(f"{domain}.enable")
@@ -123,10 +133,61 @@ async def run() -> int:
     await again.goto(url)
     await again.wait("!document.querySelector('#state-gone').hidden")
     check("second visit: no longer available", "no longer available" in await again.js("document.querySelector('#gone-title').textContent"))
-    for p in (sender, recipient, again):
+
+    # Incoming: Kim waits on the page while the sender mails two secrets, one of them with a passphrase.
+    kim = await new_page(own_browser=True)
+    await kim.goto(BASE + "/login?next=/incoming")
+    await kim.js("""(f => { f.email.value = 'kim@networkxxiii.de'; f.name.value = 'Kim Park'; f.submit(); })(document.querySelector('form[action="/login/dev"]'))""")
+    await kim.wait("location.pathname === '/incoming' && !!document.querySelector('#empty') && !document.querySelector('#empty').hidden")
+    check("Incoming: nothing waiting yet", await kim.js("document.querySelectorAll('#items .incoming').length === 0"))
+
+    async def mail(text, passphrase=""):
+        await sender.goto(BASE + "/")
+        await sender.wait("document.querySelector('#out').textContent.length > 0")
+        await sender.js("document.querySelector('[data-gen=own]').click()")
+        await sender.js(f"""(f => {{ document.querySelector('#own-text').value = {json.dumps(text)};
+            f.recipients.value = 'kim@networkxxiii.de'; f.passphrase.value = {json.dumps(passphrase)};
+            f.message.value = 'For the new server';
+            f.querySelector('button[value=send]').click(); }})(document.querySelector('#share-form'))""")
+        await sender.wait("!document.querySelector('#result').hidden", timeout=60)
+
+    await mail("first-secret-42")
+    started = time.time()
+    await kim.wait("document.querySelectorAll('#items .incoming').length === 1", timeout=15)
+    check(f"Incoming: appears by itself ({time.time() - started:.1f} s after sending)", (await kim.js("document.title")).startswith("(1) "))
+    check("Incoming: nothing revealed without a click", "first-secret-42" not in await kim.js("document.body.textContent"))
+    await kim.js("document.querySelector('#items .incoming form button').click()")
+    await kim.wait("document.querySelector('#items [data-x=secret]').textContent === 'first-secret-42'")
+    check("Incoming: opens without the mail", await kim.js("document.querySelector('#items [data-x=message-text]').textContent") == "For the new server")
+    await mail("second-secret-43", "korrekt pferd")
+    await kim.wait("document.querySelectorAll('#items .incoming').length === 2", timeout=15)
+    check("Incoming: an open secret stays while new ones arrive", await kim.js("document.querySelectorAll('#items .incoming')[1].querySelector('[data-x=secret]').textContent") == "first-secret-42")
+    first = "document.querySelector('#items .incoming')"
+    await kim.js(f"(f => {{ f.passphrase.value = 'falsch'; f.querySelector('button').click(); }})({first}.querySelector('form'))")
+    await kim.wait(f"!{first}.querySelector('[data-x=error]').hidden", timeout=60)
+    check("Incoming: wrong passphrase is refused", "4" in await kim.js(f"{first}.querySelector('[data-x=error]').textContent"))
+    await kim.js(f"(f => {{ f.passphrase.value = 'korrekt pferd'; f.querySelector('button').click(); }})({first}.querySelector('form'))")
+    await kim.wait(f"{first}.querySelector('[data-x=secret]').textContent === 'second-secret-43'", timeout=60)
+    await kim.js("document.querySelectorAll('#items [data-x=done]').forEach(b => b.click())")
+    check("Incoming: empty again after Done", await kim.js("!document.querySelector('#empty').hidden && !document.title.startsWith('(')"))
+
+    # Opened elsewhere while Kim watches: says so instead of just vanishing.
+    await mail("third-secret-44")
+    await kim.wait("document.querySelectorAll('#items .incoming').length === 1", timeout=15)
+    url = await sender.js("document.querySelector('#result-links code').textContent")
+    await again.goto("about:blank")
+    await again.goto(url)
+    await again.wait("!document.querySelector('#state-ready').hidden")
+    await again.js("document.querySelector('#reveal-form button').click()")
+    await again.wait("!document.querySelector('#state-revealed').hidden")
+    await kim.wait("!document.querySelector('#items [data-x=gone]').hidden", timeout=15)
+    check("Incoming: says when a secret was opened elsewhere", "opened somewhere else" in await kim.js("document.querySelector('#items [data-x=gone-text]').textContent"))
+    check("no JS errors on the Incoming page", not kim.errors)
+
+    for p in (sender, recipient, again, kim):
         await p.ws.close()
     if not ok:
-        print("errors:", sender.errors, recipient.errors, again.errors)
+        print("errors:", sender.errors, recipient.errors, again.errors, kim.errors)
     return 0 if ok else 1
 
 

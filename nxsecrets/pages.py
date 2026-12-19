@@ -10,6 +10,7 @@ from .auth import current_user
 from .config import settings
 from .db import connect, db
 from .i18n import _
+from .util import sha256_hex
 from .web import templates
 
 router = APIRouter()
@@ -21,6 +22,7 @@ DONE = {
     "sessions_ended": ("ok", "All other sessions have been signed out."),
     "revoked": ("ok", "The link has been revoked and the secret deleted."),
     "extended": ("ok", "The validity has been extended."),
+    "device_removed": ("ok", "The browser has been removed and signed out of Secrets."),
     "deleted": ("info", "Everything Secrets stored about your account has been deleted."),
 }
 
@@ -39,11 +41,12 @@ def _static_version() -> str:
 STATIC_VERSION = _static_version()
 
 
-def page_user(conn, request: Request):
-    user = current_user(conn, request)
+def page_user(conn, request: Request, touch: bool = True):
+    user = current_user(conn, request, touch)
     if user is None:
         return None
     u = dict(user)
+    u["key_slot"] = sha256_hex("secrets/key-slot/" + u["sub"])[:32]   # names this account's key in the browser's storage
     u["initials"] = "".join(w[0] for w in (u["name"] or "?").split()[:2]).upper()
     return u
 

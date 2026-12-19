@@ -3,7 +3,7 @@ Periodic work, run by cron every 10 minutes (python -m nxsecrets.cli jobs):
 
 - end expired links (delete their ciphertext) and tell creators about links that expired unopened
 - delete metadata of links that ended more than `metadata_retention_days` ago
-- delete stale sessions and unfinished sign-ins
+- delete stale sessions, unfinished sign-ins and browsers that haven't signed in for `device_retention_days`
 """
 import logging
 from datetime import timedelta
@@ -49,8 +49,10 @@ def purge(conn) -> dict:
         "logins": conn.execute("DELETE FROM logins WHERE expires_at < ?", (now_iso(),)).rowcount,
         "audit": conn.execute("DELETE FROM audit WHERE at < ?", (iso(utcnow() - timedelta(days=365)),)).rowcount,
     }
+    conn.execute("DELETE FROM devices WHERE last_seen_at < ?", (iso(utcnow() - timedelta(days=settings.device_retention_days)),))
     # Safety net: no ciphertext may survive on a link that has ended.
     conn.execute("UPDATE links SET ciphertext = NULL, iv = NULL, salt = NULL WHERE state != 'active' AND ciphertext IS NOT NULL")
+    conn.execute("DELETE FROM link_keys WHERE link_id IN (SELECT id FROM links WHERE state != 'active')")
     return counts
 
 

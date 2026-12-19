@@ -93,6 +93,15 @@ export function spellHTML(v) {
   }).join("");
 }
 
+/** Put a secret on the page, or dots in its place. */
+export function showSecret(el, secret, masked) {
+  el.classList.toggle("multiline", secret.includes("\n") || secret.length > 80);
+  el.classList.toggle("masked", masked);
+  el.innerHTML = masked ? "•".repeat(Math.min(secret.length, 24)) : colorize(secret);
+}
+
+export const canSpell = (secret) => secret.length <= 64 && !secret.includes("\n");
+
 export function formatDate(iso) {
   const lang = document.documentElement.lang || "en";
   return new Date(iso).toLocaleString(lang === "de" ? "de-DE" : "en-GB", {

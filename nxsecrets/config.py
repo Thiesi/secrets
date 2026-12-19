@@ -38,11 +38,14 @@ class Settings(BaseSettings):
     max_ciphertext_bytes: int = 16 * 1024   # 10 KB secret + message + AES-GCM overhead
     max_passphrase_failures: int = 5
     metadata_retention_days: int = 90
+    max_devices: int = 10                   # browsers per account that can open incoming secrets
+    device_retention_days: int = 180        # forget a browser that hasn't signed in for this long
 
     # Rate limits (per client IP unless noted)
     limit_open_per_10min: int = 120
     limit_login_per_10min: int = 30
     limit_recipients_per_user_hour: int = 50
+    limit_key_lookups_per_user_hour: int = 200      # addresses a sender's browser may ask public keys for
 
     # Mail. "sendmail" pipes to the local MTA (Roanoke: send-only Postfix relaying to Mail.NETWORKXXIII.de);
     # "smtp" talks to smtp_host. mail_enabled=false switches off only the mails with one-time links to recipients

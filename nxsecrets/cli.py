@@ -37,7 +37,8 @@ def _find_user(conn, who: str):
 def backup(outfile: str) -> dict:
     """
     Copy the live database with SQLite's backup API (consistent while the app runs), then delete the
-    ciphertexts from the copy and compact it, so no encrypted secret ends up in a backup.
+    ciphertexts and the recipients' encrypted keys from the copy and compact it, so no encrypted secret ends up
+    in a backup.
     Written to OUTFILE.tmp first and renamed, so a failed run never leaves a half-written file behind.
     """
     tmp = outfile + ".tmp"
@@ -49,6 +50,7 @@ def backup(outfile: str) -> dict:
         src.backup(dst)
         dst.execute("PRAGMA journal_mode = DELETE")
         removed = dst.execute("UPDATE links SET ciphertext = NULL, iv = NULL, salt = NULL WHERE ciphertext IS NOT NULL").rowcount
+        dst.execute("DELETE FROM link_keys")
         dst.commit()
         dst.execute("VACUUM")
         if dst.execute("SELECT COUNT(*) FROM links WHERE ciphertext IS NOT NULL").fetchone()[0]:

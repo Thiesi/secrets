@@ -8,6 +8,10 @@
 <meta name="darkreader-lock">
 <meta name="robots" content="noindex, nofollow">
 <meta name="csrf-token" content="{{ csrf }}">
+{% if user %}
+<meta name="key-slot" content="{{ user.key_slot }}">
+<meta name="device" content="{{ user.device_id or '' }}">
+{% endif %}
 <title>{% block title %}{{ _("Passwords & one-time links") }}{% endblock %} · Secrets · NETWORK XXIII</title>
 <link rel="icon" href="/static/img/secrets-mark.svg" type="image/svg+xml">
 <link rel="preload" href="/static/fonts/outfit-variable.woff2" as="font" type="font/woff2" crossorigin>
@@ -25,6 +29,7 @@
     <nav class="main" aria-label="{{ _('Secrets') }}">
       <a href="/" {% if nav == "generate" %}class="current" aria-current="page"{% endif %}>{{ _("Generate") }}</a>
       {% if user %}
+      <a href="/incoming" {% if nav == "incoming" %}class="current" aria-current="page"{% endif %}>{{ _("Incoming") }}</a>
       <a href="/links" {% if nav == "links" %}class="current" aria-current="page"{% endif %}>{{ _("My links") }}</a>
       {% if user.is_admin %}<a href="/admin" {% if nav == "admin" %}class="current" aria-current="page"{% endif %}>{{ _("Admin") }}</a>{% endif %}
       {% endif %}
@@ -68,6 +73,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script type="application/json" id="i18n">{{ js_strings | tojson }}</script>
+{% if user %}<script type="module" src="/static/js/device-setup.js?v={{ version }}"></script>{% endif %}
 {% block scripts %}{% endblock %}
 </body>
 </html>

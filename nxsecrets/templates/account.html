@@ -33,6 +33,22 @@
   </section>
 
   <section class="card">
+    <h2>{{ _("Browsers for Incoming") }}</h2>
+    <p class="small">{{ _("These browsers can open secrets on the Incoming page without the mail. Each one sets itself up when you sign in with it.") }}</p>
+    {% if devices %}
+    <ul class="stack tight small">
+      {% for d in devices %}
+      <li class="row between"><span>{{ d.browser or _("unknown browser") }} · {{ _("since") }} <span class="mono">{{ d.created_at|localtime("date") }}</span>{% if d.id == user.device_id %} · <b>{{ _("this browser") }}</b>{% else %} · {{ _("last signed in") }} <span class="mono">{{ d.last_seen_at|localtime("date") }}</span>{% endif %}</span>
+        {% if d.id != user.device_id %}<form method="post" action="/account/devices/remove" data-confirm="{{ _('Remove this browser and sign it out of Secrets?') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="device" value="{{ d.id }}"><button class="btn sm danger" type="submit">{{ _("Remove") }}</button></form>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    <p class="small muted">{{ _("Lost a device? Remove it here and also end its sign-in in your NETWORK XXIII account.") }} <a href="{{ settings.account_url }}">{{ _("Manage account") }}</a></p>
+    {% else %}
+    <p class="small muted">{{ _("None yet.") }}</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
     <h2>{{ _("Delete my data in Secrets") }}</h2>
     <p class="small">{{ _("Deletes everything Secrets stores about you, including your {n} links. Links that haven't been opened yet stop working. Your NETWORK XXIII account stays; you can sign in again later.", n=shares) }}</p>
     <form method="post" action="/account/delete" class="stack" data-confirm="{{ _('Delete all your links and data in Secrets now?') }}">

@@ -23,10 +23,21 @@
   <h2>Sending by e-mail</h2>
   <p>Signed-in users can have the app send the link. For that, the browser hands the complete link to the server once; it is used to send the e-mail and is not stored or logged. The e-mail contains only the link, never the secret. If you want to be sure that nobody but the recipient can open it, add a passphrase and tell it to the recipient by phone.</p>
 
+  <h2>Incoming</h2>
+  <p>If you use Secrets yourself, secrets mailed to your address also appear on your <a href="/incoming">Incoming</a> page, usually within seconds, and you can open them there without the mail.</p>
+  <ul>
+    <li>When you sign in, your browser creates its own key pair. The private half stays in that browser and can't be read out; only the public half goes to our server.</li>
+    <li>When someone sends you a secret, their browser encrypts the link's key for each of your browsers. The server passes that on but can't open it.</li>
+    <li>A browser can only open what was sent after it was set up. For anything older, use the mail.</li>
+    <li>Opening a secret there counts as a view, just like opening the link.</li>
+    <li>Anyone using a browser you're signed in with can open what is waiting. You can remove browsers on your <a href="/account">account page</a>.</li>
+  </ul>
+
   <h2>What we store</h2>
   <ul>
     <li><b>Encrypted secrets</b>, until they are opened, expire or are revoked. We can't decrypt them, and they are never included in backups.</li>
-    <li><b>Your account in Secrets:</b> the account identifier, address and name that the NETWORK XXIII sign-in passes on, your language, and your sessions with the browser type.</li>
+    <li><b>Your account in Secrets:</b> the account identifier, address and name that the NETWORK XXIII sign-in passes on, your language, your sessions with the browser type, and the public keys of your browsers. A browser that hasn't signed in for {{ settings.device_retention_days }} days is forgotten.</li>
+    <li><b>Encrypted link keys</b> for the Incoming page, deleted together with the secret and never included in backups.</li>
     <li><b>Activity of a link</b>, visible to its creator: when it was created, mailed and opened, the recipient's address if it was mailed, and the browser type. This record is deleted {{ settings.metadata_retention_days }} days after the link has ended.</li>
     <li>Nightly encrypted backups contain the accounts and link activity, never the encrypted secrets, and are kept for up to 14 months.</li>
     <li>The web server logs requests, including IP addresses, for operations and security, for about five weeks. These logs never contain secrets or keys.</li>

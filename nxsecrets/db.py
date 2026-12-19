@@ -117,6 +117,40 @@ MIGRATIONS: list[str] = [
     """
     ALTER TABLE logins ADD COLUMN silent INTEGER NOT NULL DEFAULT 0;
     """,
+    # 3: the Incoming page: who a link was mailed to, and its key locked to the recipient's browsers
+    """
+    CREATE TABLE devices (                       -- browsers of signed-in people that can open incoming secrets
+        id           TEXT PRIMARY KEY,           -- 128-bit, base64url, chosen by the browser
+        user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        public_key   BLOB NOT NULL,              -- P-256; the private half never leaves the browser
+        browser      TEXT,
+        created_at   TEXT NOT NULL,
+        last_seen_at TEXT NOT NULL
+    );
+    CREATE INDEX devices_user ON devices(user_id);
+    ALTER TABLE sessions ADD COLUMN device_id TEXT REFERENCES devices(id) ON DELETE SET NULL;
+
+    CREATE TABLE deliveries (                    -- one row per address a link was mailed to
+        recipient TEXT NOT NULL,
+        link_id   TEXT NOT NULL REFERENCES links(id) ON DELETE CASCADE,
+        at        TEXT NOT NULL,
+        PRIMARY KEY (recipient, link_id)
+    );
+    CREATE INDEX deliveries_link ON deliveries(link_id);
+    INSERT OR IGNORE INTO deliveries (recipient, link_id, at)
+        SELECT e.detail, e.link_id, e.at FROM events e JOIN links l ON l.id = e.link_id
+        WHERE e.type = 'mailed' AND e.detail IS NOT NULL;
+
+    CREATE TABLE link_keys (                     -- k1 encrypted by the sender's browser for one device; deleted
+        link_id   TEXT NOT NULL REFERENCES links(id) ON DELETE CASCADE,   -- together with the ciphertext
+        device_id TEXT NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+        epk       BLOB NOT NULL,
+        iv        BLOB NOT NULL,
+        wrapped   BLOB NOT NULL,
+        PRIMARY KEY (link_id, device_id)
+    );
+    CREATE INDEX link_keys_device ON link_keys(device_id);
+    """,
 ]
 
 

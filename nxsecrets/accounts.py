@@ -272,7 +272,9 @@ def account(request: Request):
         sessions = conn.execute("SELECT browser, created_at, last_seen_at, id_hash FROM sessions WHERE user_id = ?"
                                 " ORDER BY last_seen_at DESC", (user["user_id"],)).fetchall()
         shares = conn.execute("SELECT COUNT(*) FROM shares WHERE user_id = ?", (user["user_id"],)).fetchone()[0]
-    return render(request, "account.html", user=user, nav="account", sessions=sessions, shares=shares,
+        devices = conn.execute("SELECT id, browser, created_at, last_seen_at FROM devices WHERE user_id = ?"
+                               " ORDER BY last_seen_at DESC, created_at DESC", (user["user_id"],)).fetchall()
+    return render(request, "account.html", user=user, nav="account", sessions=sessions, shares=shares, devices=devices,
                   current_session=sha256_hex(request.cookies.get(SESSION_COOKIE) or ""))
 
 

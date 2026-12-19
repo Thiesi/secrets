@@ -1,5 +1,5 @@
 // Recipient page. Loading it reveals nothing; "Reveal" fetches and decrypts the secret here.
-import { $, t, showAddress, colorize, copyText, spellHTML, postJSON, formatDate } from "./common.js";
+import { $, t, showAddress, showSecret, canSpell, copyText, spellHTML, postJSON, formatDate } from "./common.js";
 import { b64u, unb64u, probeFor, openerFor } from "./crypto.js";
 
 const id = location.pathname.split("/").pop();
@@ -94,12 +94,7 @@ $("#reveal-form").addEventListener("submit", async (e) => {
   }
 });
 
-function render() {
-  const el = $("#secret");
-  el.classList.toggle("multiline", secret.includes("\n") || secret.length > 80);
-  el.classList.toggle("masked", masked);
-  el.innerHTML = masked ? "•".repeat(Math.min(secret.length, 24)) : colorize(secret);
-}
+const render = () => showSecret($("#secret"), secret, masked);
 
 function revealed(payload, res) {
   // The key has done its job: take it out of the address bar and the browser history.
@@ -110,7 +105,7 @@ function revealed(payload, res) {
     $("#message-from").textContent = info.sender ? t("Message from {name}", { name: info.sender.name }) : t("Message from the sender");
     $("#message-text").textContent = payload.m;
   }
-  $("#btn-spell").hidden = secret.length > 64 || secret.includes("\n");
+  $("#btn-spell").hidden = !canSpell(secret);
   $("#btn-change").hidden = payload.k !== "initial";
   let text = res.last
     ? t("This was the last view. The secret has been deleted from the server. If you close this page it is gone, so store it now.")

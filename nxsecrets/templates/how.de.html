@@ -23,10 +23,21 @@
   <h2>Versand per E-Mail</h2>
   <p>Angemeldete Nutzer:innen können den Link von der App verschicken lassen. Dafür gibt der Browser den vollständigen Link einmal an den Server; er wird nur zum Senden verwendet und weder gespeichert noch protokolliert. Die E-Mail enthält nur den Link, nie das Geheimnis. Wenn du sicher sein willst, dass niemand außer der Empfänger:in ihn öffnen kann, setze eine Passphrase und sag sie ihr telefonisch.</p>
 
+  <h2>Eingang</h2>
+  <p>Wenn du Secrets selbst nutzt, erscheinen Geheimnisse, die an deine Adresse geschickt wurden, auch in deinem <a href="/incoming">Eingang</a>, meist innerhalb von Sekunden. Dort kannst du sie ohne die Mail öffnen.</p>
+  <ul>
+    <li>Bei der Anmeldung erzeugt dein Browser ein eigenes Schlüsselpaar. Der private Teil bleibt in diesem Browser und lässt sich nicht auslesen; nur der öffentliche Teil geht an unseren Server.</li>
+    <li>Wenn dir jemand ein Geheimnis schickt, verschlüsselt der Browser dieser Person den Schlüssel des Links für jeden deiner Browser. Der Server reicht das weiter, kann es aber nicht öffnen.</li>
+    <li>Ein Browser kann nur öffnen, was nach seiner Einrichtung verschickt wurde. Für alles Ältere brauchst du die Mail.</li>
+    <li>Das Öffnen im Eingang zählt als Aufruf, genau wie beim Link.</li>
+    <li>Wer einen Browser benutzt, in dem du angemeldet bist, kann öffnen, was dort wartet. Browser entfernen kannst du auf deiner <a href="/account">Kontoseite</a>.</li>
+  </ul>
+
   <h2>Was wir speichern</h2>
   <ul>
     <li><b>Verschlüsselte Geheimnisse</b>, bis sie geöffnet werden, ablaufen oder widerrufen werden. Entschlüsseln können wir sie nicht, und sie landen nie in einer Datensicherung.</li>
-    <li><b>Dein Konto in Secrets:</b> die Kontokennung, Adresse und den Namen, die die Anmeldung von NETWORK XXIII weitergibt, deine Sprache und deine Sitzungen mit der Browserart.</li>
+    <li><b>Dein Konto in Secrets:</b> die Kontokennung, Adresse und den Namen, die die Anmeldung von NETWORK XXIII weitergibt, deine Sprache, deine Sitzungen mit der Browserart und die öffentlichen Schlüssel deiner Browser. Ein Browser, der sich {{ settings.device_retention_days }} Tage nicht angemeldet hat, wird vergessen.</li>
+    <li><b>Verschlüsselte Link-Schlüssel</b> für den Eingang. Sie werden zusammen mit dem Geheimnis gelöscht und landen nie in einer Datensicherung.</li>
     <li><b>Verlauf eines Links</b>, sichtbar für die Person, die ihn erstellt hat: wann er erstellt, verschickt und geöffnet wurde, die Adresse der Empfänger:in, wenn er per Mail ging, und die Browserart. Dieser Verlauf wird {{ settings.metadata_retention_days }} Tage nach dem Ende des Links gelöscht.</li>
     <li>Die nächtlichen verschlüsselten Datensicherungen enthalten Konten und Verläufe, nie die verschlüsselten Geheimnisse, und werden bis zu 14 Monate aufbewahrt.</li>
     <li>Der Webserver protokolliert Anfragen mit IP-Adressen für Betrieb und Sicherheit, etwa fünf Wochen lang. Diese Protokolle enthalten nie Geheimnisse oder Schlüssel.</li>

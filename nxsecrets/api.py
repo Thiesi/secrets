@@ -8,6 +8,10 @@ Knowing only the link id (it appears in the web server's access log) gets you no
 
 Creating links needs a signed-in account with the service grant. Opening them
 needs only the link.
+
+For recipients who use Secrets themselves, the sender's browser also encrypts k1 for each of their browsers
+(WrappedKey), so the Incoming page can open the link without the mail. The server can't read those either.
+See incoming.py.
 """
 import json
 import logging
@@ -48,6 +52,36 @@ def _b64(value: str, length: int | None = None, max_len: int | None = None) -> s
     return value
 
 
+class WrappedKey(BaseModel):
+    """k1, encrypted in the sender's browser for one browser of the recipient (crypto.js wrapKey)."""
+    device: str
+    epk: str
+    iv: str
+    wrapped: str
+
+    @field_validator("device")
+    @classmethod
+    def _d(cls, v):
+        if not LINK_ID_RE.fullmatch(v):
+            raise ValueError("bad id")
+        return v
+
+    @field_validator("epk")
+    @classmethod
+    def _e(cls, v):
+        return _b64(v, 65)
+
+    @field_validator("iv")
+    @classmethod
+    def _iv(cls, v):
+        return _b64(v, 12)
+
+    @field_validator("wrapped")
+    @classmethod
+    def _w(cls, v):
+        return _b64(v, 48)
+
+
 class LinkIn(BaseModel):
     id: str
     ciphertext: str
@@ -58,6 +92,7 @@ class LinkIn(BaseModel):
     auth_hash: str
     recipient: str | None = None
     k1: str | None = None          # only when the server should mail this link; used once, never stored
+    keys: list[WrappedKey] = Field(default_factory=list, max_length=settings.max_recipients * settings.max_devices)
 
     @field_validator("id")
     @classmethod
@@ -163,6 +198,18 @@ def _insert_link(conn, share_id: int, link: LinkIn, max_views: int, hours: int) 
     )
 
 
+def _deliver(conn, link: LinkIn, addresses: list[str]) -> None:
+    """Puts a mailed link on the recipients' Incoming pages, with the keys for their browsers. Keys for anyone
+    the link isn't mailed to are dropped."""
+    for addr in addresses:
+        conn.execute("INSERT OR IGNORE INTO deliveries (recipient, link_id, at) VALUES (?,?,?)", (addr, link.id, now_iso()))
+    for key in link.keys:
+        owner = conn.execute("SELECT u.email FROM devices d JOIN users u ON u.id = d.user_id WHERE d.id = ?", (key.device,)).fetchone()
+        if owner is not None and owner["email"] in addresses:
+            conn.execute("INSERT OR IGNORE INTO link_keys (link_id, device_id, epk, iv, wrapped) VALUES (?,?,?,?,?)",
+                         (link.id, key.device, b64u_decode(key.epk), b64u_decode(key.iv), b64u_decode(key.wrapped)))
+
+
 def event(conn, share_id: int, link_id: str | None, type_: str, *, browser=None, detail=None) -> None:
     conn.execute(
         "INSERT INTO events (share_id, link_id, at, type, browser, detail) VALUES (?,?,?,?,?,?)",
@@ -171,11 +218,12 @@ def event(conn, share_id: int, link_id: str | None, type_: str, *, browser=None,
 
 
 def end_link(conn, link_id: str, state: str) -> None:
-    """Delete the ciphertext for good and close the share once all its links have ended."""
+    """Delete the ciphertext and the recipients' keys for good and close the share once all its links have ended."""
     conn.execute(
         "UPDATE links SET state = ?, ended_at = ?, ciphertext = NULL, iv = NULL, salt = NULL WHERE id = ? AND state = 'active'",
         (state, now_iso(), link_id),
     )
+    conn.execute("DELETE FROM link_keys WHERE link_id = ?", (link_id,))
     share_id = conn.execute("SELECT share_id FROM links WHERE id = ?", (link_id,)).fetchone()[0]
     if not conn.execute("SELECT 1 FROM links WHERE share_id = ? AND state = 'active'", (share_id,)).fetchone():
         conn.execute("UPDATE shares SET closed_at = COALESCE(closed_at, ?) WHERE id = ?", (now_iso(), share_id))
@@ -265,6 +313,8 @@ def user_create(request: Request, body: UserCreate):
             notify.link_to_recipient(user, addr, link_url(lk.id, k1), body.hours, body.max_views, has_pass)
             conn.execute("UPDATE links SET mailed_at = ? WHERE id = ?", (now_iso(), lk.id))
             event(conn, share_id, lk.id, "mailed", detail=addr)
+        for lk in body.links:
+            _deliver(conn, lk, [addr for addr, mailed, _k in to_mail if mailed.id == lk.id])
         if to_mail and body.copy_to_me:
             notify.copy_to_sender(user, [addr for addr, _lk, _k in to_mail], body.label)
     return {"share_id": share_id, "expires_at": in_hours(body.hours), "mailed": len(to_mail)}

@@ -7,6 +7,11 @@
 //   auth   = HKDF(ikm, "secrets/v1/auth")    proves the passphrase as well
 //
 // The server gets ciphertext, iv, salt and SHA-256 of probe and auth; never k1 or the passphrase.
+//
+// Incoming page: the sender's browser also encrypts k1 for each browser ("device") of the recipient.
+//   device = P-256 key pair, the private half not extractable and only in that browser (device.js)
+//   wrap   = HKDF(ECDH(new one-time key pair, device), "secrets/v1/wrap/<link id>/<device id>/<epk>/<device key>")
+//   the server stores epk (the one-time public key), iv and AES-256-GCM(wrap, k1)
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -103,4 +108,38 @@ export async function openerFor(k1Text, passphrase, salt, iterations) {
       return JSON.parse(dec.decode(plain));
     },
   };
+}
+
+const CURVE = { name: "ECDH", namedCurve: "P-256" };
+
+/** A new key pair for this browser. The private key can be used here but never read out. */
+export async function newDevice() {
+  const pair = await crypto.subtle.generateKey(CURVE, false, ["deriveBits"]);
+  return {
+    id: b64u(randomBytes(16)),
+    key: b64u(new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey))),
+    privateKey: pair.privateKey,
+  };
+}
+
+async function wrappingKey(privateKey, publicKey, linkId, deviceId, epk, deviceKey, usage) {
+  const pub = await crypto.subtle.importKey("raw", unb64u(publicKey), CURVE, false, []);
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: pub }, privateKey, 256));
+  const raw = await hkdf(shared, `secrets/v1/wrap/${linkId}/${deviceId}/${epk}/${deviceKey}`);
+  return crypto.subtle.importKey("raw", raw, "AES-GCM", false, [usage]);
+}
+
+/** Sender: encrypt a link's k1 for one browser of the recipient ({ id, key } from /api/keys). */
+export async function wrapKey(k1Text, linkId, device) {
+  const once = await newDevice();
+  const iv = randomBytes(12);
+  const key = await wrappingKey(once.privateKey, device.key, linkId, device.id, once.key, device.key, "encrypt");
+  const wrapped = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: AAD }, key, unb64u(k1Text)));
+  return { device: device.id, epk: once.key, iv: b64u(iv), wrapped: b64u(wrapped) };
+}
+
+/** Recipient: get k1 back with this browser's private key. */
+export async function unwrapKey({ epk, iv, wrapped }, linkId, device) {
+  const key = await wrappingKey(device.privateKey, epk, linkId, device.id, epk, device.key, "decrypt");
+  return b64u(new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64u(iv), additionalData: AAD }, key, unb64u(wrapped))));
 }

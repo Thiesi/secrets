@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from . import accounts, admin, api, links, pages
+from . import accounts, admin, api, incoming, links, pages
 from .config import settings
 from .db import migrate
 from .i18n import _
@@ -51,6 +51,7 @@ def create_app() -> FastAPI:
     app.include_router(pages.router)
     app.include_router(accounts.router)
     app.include_router(links.router)
+    app.include_router(incoming.router)
     app.include_router(admin.router)
 
     @app.exception_handler(HTTPException)
